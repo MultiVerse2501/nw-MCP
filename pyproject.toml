@@ -42,6 +42,8 @@ dependencies = [
     # removed after the 2.11 line, so hold pydantic to the range mcp 1.19
     # was built and tested against. Drop this pin when the mcp pin goes.
     "pydantic>=2.11,<2.12",
+    # Hardened XML parsing for untrusted project files (SECURITY.md).
+    "defusedxml>=0.7",
 ]
 
 # GitHub repository URLs are added when the repo is pushed.
@@ -70,3 +72,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test fixtures embed real-format XML/md blocks that must not be rewrapped.
+"tests/*" = ["E501"]

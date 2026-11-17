@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from nw_mcp.constants import DEFAULT_MAX_CHARS
+from nw_mcp.errors import NwMcpError
 
 PROJECT_PATH_ENV = "NW_PROJECT_PATH"
 ALLOW_WRITE_ENV = "NW_MCP_ALLOW_WRITE"
@@ -23,7 +24,7 @@ _TRUE_VALUES = {"1", "true", "yes", "on"}
 _FALSE_VALUES = {"0", "false", "no", "off", ""}
 
 
-class ConfigError(ValueError):
+class ConfigError(NwMcpError):
     """Raised when an environment variable holds an unusable value."""
 
 

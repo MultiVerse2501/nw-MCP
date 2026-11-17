@@ -27,8 +27,16 @@ body text until the next heading of any level.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+
+HEADING_RE = re.compile(r"^(#{1,4})(!?)\s+(.*)$")
+KEYWORD_RE = re.compile(r"^@([A-Za-z]+):\s*(.*)$")
+TYPED_COMMENT_RE = re.compile(r"^%([A-Za-z]+)(?:\.([A-Za-z0-9]+))?:\s*(.*)$")
+FRONT_MATTER_RE = re.compile(r"^([A-Za-z]+)\s*=\s*(.*)$")
+FRONT_MATTER_FENCE = "+++"
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,5 +92,145 @@ class ParsedDocument:
 
 
 def parse_document(path: Path, handle: str) -> ParsedDocument:
-    """Parse a single content document (Phase 1)."""
-    raise NotImplementedError("Document parsing lands in Phase 1.")
+    """Parse a single content document."""
+    raw = path.read_text(encoding="utf-8-sig")
+    lines = raw.splitlines()
+
+    front_matter, body_lines = _split_front_matter(lines)
+    return ParsedDocument(
+        handle=handle,
+        front_matter=front_matter,
+        sections=_split_sections(body_lines),
+        body_lines=tuple(body_lines),
+    )
+
+
+def section_body_lines(doc: ParsedDocument, index: int) -> list[str]:
+    """Body lines of section ``index``, up to (excluding) the next heading.
+
+    Includes the heading line itself, keyword lines and comment lines.
+    """
+    if index < 0 or index >= len(doc.sections):
+        raise IndexError(f"section index {index} out of range (0..{len(doc.sections) - 1})")
+    start = doc.sections[index].start_line
+    end = (
+        doc.sections[index + 1].start_line if index + 1 < len(doc.sections) else len(doc.body_lines)
+    )
+    return list(doc.body_lines[start:end])
+
+
+def section_text(doc: ParsedDocument, index: int) -> str:
+    """The faithful file content of section ``index`` (heading through end)."""
+    return "\n".join(section_body_lines(doc, index))
+
+
+def count_words(lines: Iterable[str]) -> tuple[int, int]:
+    """Word and character counts for the given lines, excluding metadata.
+
+    Lines starting with ``@`` (keywords) and ``%`` (comments) are not part
+    of the prose and are excluded from both counts. The character count is
+    whitespace-collapsed (report metric, not a byte count).
+    """
+    prose = "\n".join(line for line in lines if not line.startswith(("@", "%")))
+    collapsed = " ".join(prose.split())
+    return len(prose.split()), len(collapsed)
+
+
+def _split_front_matter(lines: list[str]) -> tuple[FrontMatter | None, list[str]]:
+    """Split off the ``+++`` fenced block, if present and well-formed."""
+    if not lines or lines[0].strip() != FRONT_MATTER_FENCE:
+        return None, lines
+
+    for end in range(1, len(lines)):
+        if lines[end].strip() == FRONT_MATTER_FENCE:
+            return _parse_front_matter(lines[1:end]), lines[end + 1 :]
+    return None, lines  # unterminated fence: treat whole file as body
+
+
+def _parse_front_matter(block: list[str]) -> FrontMatter:
+    fields: dict[str, str] = {}
+    for line in block:
+        match = FRONT_MATTER_RE.match(line.strip())
+        if not match:
+            continue
+        key, raw_value = match.group(1).lower(), match.group(2).strip()
+        if len(raw_value) >= 2 and raw_value.startswith('"') and raw_value.endswith('"'):
+            raw_value = raw_value[1:-1]
+        fields[key] = raw_value
+
+    return FrontMatter(
+        name=fields.get("name"),
+        parent=fields.get("parent"),
+        handle=fields.get("handle"),
+        item_class=fields.get("class"),
+        layout=fields.get("layout"),
+        text_hash=fields.get("texthash"),
+        created_date=fields.get("createddate"),
+        updated_date=fields.get("updateddate"),
+    )
+
+
+def _split_sections(body_lines: list[str]) -> tuple[Section, ...]:
+    """Split body text into sections at every heading line."""
+    sections: list[Section] = []
+    current = Section(heading=None, start_line=0)
+    started = False  # True once the current section has any content
+
+    for index, line in enumerate(body_lines):
+        heading_match = HEADING_RE.match(line)
+        if heading_match:
+            if started:
+                sections.append(current)
+            current = Section(
+                heading=Heading(
+                    level=len(heading_match.group(1)),
+                    title=heading_match.group(3).strip(),
+                    marker=heading_match.group(2) == "!",
+                ),
+                start_line=index,
+            )
+            started = True
+            continue
+
+        keyword_match = KEYWORD_RE.match(line)
+        if keyword_match:
+            values = tuple(
+                value.strip() for value in keyword_match.group(2).split(",") if value.strip()
+            )
+            if values:
+                key = keyword_match.group(1).lower()
+                merged = (*current.keywords.get(key, ()), *values)
+                keywords = {**current.keywords, key: merged}
+                current = Section(
+                    heading=current.heading,
+                    keywords=keywords,
+                    comments=current.comments,
+                    start_line=current.start_line,
+                )
+                started = True
+            continue
+
+        typed_match = TYPED_COMMENT_RE.match(line)
+        if typed_match or line.startswith("%"):
+            if typed_match:
+                comment = Comment(
+                    text=typed_match.group(3).strip(),
+                    class_=typed_match.group(1) or None,
+                    key=typed_match.group(2),
+                )
+            else:
+                comment = Comment(text=line[1:].strip())
+            current = Section(
+                heading=current.heading,
+                keywords=current.keywords,
+                comments=(*current.comments, comment),
+                start_line=current.start_line,
+            )
+            started = True
+            continue
+
+        started = True  # body text line
+
+    if started:
+        sections.append(current)
+    return tuple(sections)

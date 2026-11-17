@@ -45,14 +45,90 @@ def create_server(config: Config) -> FastMCP:
     @mcp.tool(
         name="get_project_info",
         description=(
-            "Report basic status of the configured novelWriter project: "
-            "path, project file presence, and whether novelWriter currently "
-            "has the project open (lock file present)."
+            "Report the configured novelWriter project's metadata: title, "
+            "author, format version, novel/notes word and character counts, "
+            "word-count targets, item counts by type and class, status and "
+            "importance labels, and whether novelWriter currently has the "
+            "project open (lock file present)."
         ),
         annotations={"readOnlyHint": True},
     )
     def get_project_info() -> dict[str, Any]:
         return read_tools.get_project_info(config)
+
+    @mcp.tool(
+        name="list_tree",
+        description=(
+            "List the project tree (folders, documents and notes) in "
+            "project order, with handles, labels, classes, layouts and "
+            "status labels. Optionally limit to one root folder (by "
+            "handle) or to one item class such as NOVEL, CHARACTER or "
+            "WORLD. Use this to find document handles."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def list_tree(root: str | None = None, item_class: str | None = None) -> dict[str, Any]:
+        return read_tools.list_tree(config, root=root, item_class=item_class)
+
+    @mcp.tool(
+        name="get_outline",
+        description=(
+            "Get the novel outline in project order: every partition "
+            "(#), chapter (##), scene (###) and section (####) heading "
+            "with its synopsis and metadata keywords (@pov, @char, "
+            "@location, @plot, ...). Prefer this over reading full "
+            "documents to keep context small. Optionally limit to one "
+            "novel root (by handle) or one heading level (1-4)."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def get_outline(root: str | None = None, level: int | None = None) -> dict[str, Any]:
+        return read_tools.get_outline(config, root=root, level=level)
+
+    @mcp.tool(
+        name="read_document",
+        description=(
+            "Read the full text of one document, identified by its 13-char "
+            "hex handle or exact label. Output is paginated: use "
+            "next_offset from the result to continue reading. Prefer "
+            "get_outline and read_section when full text is not needed."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def read_document(
+        handle: str | None = None,
+        title: str | None = None,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        return read_tools.read_document(config, handle=handle, title=title, offset=offset)
+
+    @mcp.tool(
+        name="read_section",
+        description=(
+            "Read one heading section (chapter, scene or section) of a "
+            "document: the heading, its metadata keywords, comments and "
+            "prose. Pass 'heading' to pick a section by (sub)title; "
+            "omitting it returns the first section. More precise than "
+            "reading whole documents."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def read_section(handle: str, heading: str | None = None) -> dict[str, Any]:
+        return read_tools.read_section(config, handle, heading=heading)
+
+    @mcp.tool(
+        name="search_text",
+        description=(
+            "Full-text search across the project's documents (Trash "
+            "excluded, Archive included only if enabled). Case-insensitive "
+            "substring match by default; set regex=true for regular "
+            "expressions. Returns short snippets with the document, "
+            "heading and line number for each match."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def search_text(query: str, regex: bool = False, max_results: int = 20) -> dict[str, Any]:
+        return read_tools.search_text(config, query, regex=regex, max_results=max_results)
 
     # --- Opt-in write tools (Phase 4+) --------------------------------------
     # Registered only when the user asked for them (plan section 7: write
