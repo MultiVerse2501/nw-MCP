@@ -1,0 +1,21 @@
+# Normalize line endings for text sources; keep novelWriter project files byte-exact.
+* text=auto
+
+*.py   text eol=lf
+*.md   text eol=lf
+*.toml text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.cfg  text eol=lf
+*.ini  text eol=lf
+
+# Windows scripts
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+# novelWriter project files (test fixtures): never let git rewrite bytes or
+# line endings -- the parser must see exactly what novelWriter writes.
+*.nwx  -text
+*.nwd  -text
+*.lock -text

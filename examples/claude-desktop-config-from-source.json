@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "novelwriter": {
+      "command": "C:/Users/you/dev/nw-MCP/.venv/Scripts/python.exe",
+      "args": ["-m", "nw_mcp"],
+      "env": {
+        "NW_PROJECT_PATH": "C:/Users/you/Documents/MyNovel.nw"
+      }
+    }
+  }
+}

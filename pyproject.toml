@@ -1,0 +1,72 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-server-for-novelwriter"
+dynamic = ["version"]
+description = "Unofficial MCP server for reading and analyzing novelWriter projects."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "MV25", email = "110757885+MultiVerse2501@users.noreply.github.com" },
+]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "novelwriter",
+    "novel-writing",
+    "llm",
+    "claude",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing",
+    "Typing :: Typed",
+]
+dependencies = [
+    # Capped below 1.20 on purpose: mcp >= 1.20 requires pyjwt[crypto],
+    # which pulls in cryptography -- a native dependency with no
+    # Windows-ARM64 wheels, and dead weight for a local stdio server with
+    # no auth layer. Revisit if a future feature ever needs it.
+    "mcp>=1.2,<1.20",
+    # mcp 1.19 imports a pydantic internal (eval_type_backport) that was
+    # removed after the 2.11 line, so hold pydantic to the range mcp 1.19
+    # was built and tested against. Drop this pin when the mcp pin goes.
+    "pydantic>=2.11,<2.12",
+]
+
+# GitHub repository URLs are added when the repo is pushed.
+
+[project.scripts]
+novelwriter-mcp = "nw_mcp.server:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[tool.hatch.version]
+path = "src/nw_mcp/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nw_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]

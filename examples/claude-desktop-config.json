@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "novelwriter": {
+      "command": "uvx",
+      "args": ["mcp-server-for-novelwriter"],
+      "env": {
+        "NW_PROJECT_PATH": "C:/Users/you/Documents/MyNovel.nw"
+      }
+    }
+  }
+}
