@@ -77,10 +77,18 @@ Sample client configs live in [`examples/`](examples/):
 
 ## Trying it out
 
-With [MCP Inspector](https://github.com/modelcontextprotocol/inspector):
+With [MCP Inspector](https://github.com/modelcontextprotocol/inspector) — in UI mode, set
+`NW_PROJECT_PATH` in the environment panel:
 
 ```console
 npx @modelcontextprotocol/inspector .venv/Scripts/novelwriter-mcp.exe
+```
+
+Or headless (CLI mode), passing the project path directly — note the Inspector does not forward
+your shell environment to the server, so use `--project` (or `env` in a client config):
+
+```console
+npx @modelcontextprotocol/inspector --cli .venv/Scripts/novelwriter-mcp.exe --project C:/path/to/MyNovel.nw --method tools/call --tool-name get_project_info
 ```
 
 ## Safety
