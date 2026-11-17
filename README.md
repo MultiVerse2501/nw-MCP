@@ -13,7 +13,7 @@ See the [roadmap](#roadmap) for what lands in which phase.
 nw-MCP is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI clients
 (Claude Desktop, Claude Code, VS Code, Cursor and others) read and analyze novelWriter projects.
 It works directly on novelWriter's documented file format — `nwProject.nwx` plus the
-`content/*.nwd` files — and never modifies or bundles novelWriter.
+`content/*.md` document files — and never modifies or bundles novelWriter.
 
 It is an **analysis and continuity assistant**, not an AI co-writer. Reading and analysis are the
 core; writing tools are off by default and only work when you explicitly set
@@ -137,7 +137,7 @@ Layout (src layout, clean-room parser — no novelWriter code is imported):
 
 ```
 src/nw_mcp/
-├── storage/     # .nwx / .nwd parsers, lock-file checks, safe writer (opt-in)
+├── storage/     # .nwx / document parsers, lock-file checks, safe writer (opt-in)
 ├── domain/      # outline, tag index, search, continuity analysis
 └── mcp_layer/   # thin MCP tool/resource/prompt wrappers, output limits
 ```

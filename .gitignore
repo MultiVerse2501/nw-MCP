@@ -31,3 +31,8 @@ Thumbs.db
 # Local tool state only. Keep planning docs and project code tracked.
 .claude/
 .zcode/
+
+# --- Staged plans (local working documents, not part of the repo) ---
+# Source-of-truth map and detailed per-phase plans live here; the committed
+# high-level plan stays at the repo root.
+staged-plan/

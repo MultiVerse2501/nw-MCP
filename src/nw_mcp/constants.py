@@ -13,13 +13,18 @@ SERVER_NAME = "novelwriter-mcp"
 # <project folder>/
 # ├── nwProject.nwx        project XML: metadata + item tree
 # ├── nwProject.lock       present while novelWriter has the project open
-# ├── content/*.nwd        one document per item
+# ├── content/             one document file per FILE item
+# ├── ToC.txt              plain-text table of documents (app-generated)
 # └── meta/                novelWriter's own index cache
 
 PROJECT_FILE_NAME = "nwProject.nwx"
 LOCK_FILE_NAME = "nwProject.lock"
 CONTENT_DIR_NAME = "content"
 META_DIR_NAME = "meta"
+
+# Document file extensions, tried in order: current releases (format 1.6,
+# app 26.2.3) write `.md`; older releases wrote `.nwd`.
+DOC_FILE_EXTENSIONS: tuple[str, ...] = (".md", ".nwd")
 
 # The meta/ folder holds novelWriter's index cache. This server must never
 # write to it, and only reads it if that ever turns out to be useful.

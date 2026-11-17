@@ -26,8 +26,8 @@ INSTRUCTIONS = """\
 Unofficial MCP server for novelWriter projects.
 
 This server reads and analyzes novelWriter projects (nwProject.nwx and
-content/*.nwd files) as an analysis and continuity assistant. Writing is
-off by default and only available when the user explicitly enables it.
+content/*.md documents) as an analysis and continuity assistant. Writing
+is off by default and only available when the user explicitly enables it.
 
 Prefer outlines and synopses over full text, and load full documents only
 when needed: they can be large, and keeping context small matters.

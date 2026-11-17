@@ -11,8 +11,8 @@ Rules:
 - Create fixtures in novelWriter itself and commit the project folder as-is.
   The point is to capture exactly what novelWriter writes -- do not generate
   format-edge fixtures with scripts.
-- `.nwx` / `.nwd` / `.lock` files are marked `-text` in `.gitattributes` so
-  git never rewrites their bytes or line endings.
+- `.nwx` / `.md` / `.nwd` / `.lock` files are marked `-text` in
+  `.gitattributes` so git never rewrites their bytes or line endings.
 - Name fixture folders descriptively (`minimal-project/`, `multi-part-novel/`,
   `with-trash-and-archive/`, ...) and list them here as they are added.
 
@@ -22,3 +22,7 @@ Suggested starting set (Phase 0):
 - [ ] multi-part novel: POV / location / plot / time tags, statuses, notes
 - [ ] project with Trash and Archive items
 - [ ] empty project
+
+Until these exist, integration tests can target a local example project
+(if present): `C:\Users\takan\nw\Sample Project` — format 1.6 as written
+by novelWriter 26.2.3 (skip when the folder is absent).
