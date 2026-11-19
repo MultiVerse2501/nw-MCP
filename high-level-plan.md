@@ -204,7 +204,7 @@ These prompts focus on analysis. No "write the next scene" prompts ship by defau
 - **Unit tests:** `.nwx` parsing, `.nwd` parsing, tag index, outline ordering.
 - **Round-trip tests (write phases):** after an MCP write, the project must still open cleanly in novelWriter with nothing lost.
 - **MCP Inspector:** manual checks of every tool's schema and output.
-- **Client testing:** real tasks in Claude Desktop, checking whether the model picks the right tools. Improve tool descriptions based on what you see.
+- **Client testing:** real tasks from a coding agent over standard MCP (e.g. Claude Code, ZCode, Cursor agent mode), checking whether the model picks the right tools. Improve tool descriptions based on what you see. A coding agent passing real tasks is the acceptance gate; checks in Claude Desktop or other chat clients are optional extras.
 - **CI:** GitHub Actions in our own repo across Python versions and operating systems (Windows, macOS, Linux).
 
 ---
@@ -214,7 +214,7 @@ These prompts focus on analysis. No "write the next scene" prompts ship by defau
 | Phase | Version | Scope | Done when |
 |---|---|---|---|
 | **0. Research** | — | Study the File Format Spec, create fixture projects, choose a name and license | Parser design written down |
-| **1. Read core** | v0.1 | Storage layer and core read tools: info, tree, outline, read, search | Works in Inspector and Claude Desktop with a real project |
+| **1. Read core** | v0.1 | Storage layer and core read tools: info, tree, outline, read, search | Works in Inspector and a coding agent over standard MCP with a real project |
 | **2. Story bible** | v0.2 | Tag index, `get_tag`, `find_scenes`, resources | Can answer "every scene with X at location Y" |
 | **3. Analysis** | v0.3 | Continuity report, timelines, POV and word-count reports, prompts | Useful continuity output on a full-length novel |
 | **4. Safe edits** | v0.4 | Opt-in metadata and synopsis edits, lock guard, backups | Round-trip tests pass and novelWriter opens edited projects |

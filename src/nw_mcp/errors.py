@@ -65,3 +65,13 @@ class AmbiguousTitleError(NwMcpError):
         super().__init__(
             f"Title '{title}' matches multiple documents: {listing}. Use a document handle instead."
         )
+
+
+class TagNotFoundError(NwMcpError):
+    """No tag with this name is defined anywhere in the project."""
+
+    def __init__(self, tag: str) -> None:
+        self.tag = tag
+        super().__init__(
+            f"No tag '{tag}' is defined in this project. Use list_tags to see defined tags."
+        )

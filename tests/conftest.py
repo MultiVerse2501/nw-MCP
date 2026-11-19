@@ -9,6 +9,7 @@ import pytest
 
 from nw_mcp.config import Config
 from nw_mcp.constants import CONTENT_DIR_NAME, LOCK_FILE_NAME, PROJECT_FILE_NAME
+from nw_mcp.storage.project import Project
 
 SAMPLE_PROJECT_PATH = Path(r"C:\Users\takan\nw\Sample Project")
 
@@ -142,3 +143,199 @@ def chapter_one_md() -> str:
 def scene_one_md() -> str:
     """A scene document without front matter."""
     return SCENE_ONE_MD
+
+
+# --- Phase 2 tag-index project -------------------------------------------------
+# Exercises: definitions in every root class (notes and novel documents),
+# display names, note-to-note and novel-to-novel references, forward
+# references, case-insensitivity, an undefined reference, a duplicate
+# (case-variant) tag, and Archive/Trash scoping.
+
+TAGS_XML = """\
+<?xml version='1.0' encoding='utf-8'?>
+<novelWriterXML appVersion="26.2.3" hexVersion="0x260203f0" fileVersion="1.6" fileRevision="0" timeStamp="2026-01-01 00:00:00">
+  <project id="11111111-1111-1111-1111-111111111111" saveCount="3" autoCount="1" editTime="60" indexRevision="5">
+    <name>Tag Project</name>
+    <author>Tester</author>
+  </project>
+  <settings>
+    <doBackup>yes</doBackup>
+    <status>
+      <entry key="sf12341" count="1" color="#969896" shape="STAR">New</entry>
+    </status>
+    <importance>
+      <entry key="ia857f0" count="2" color="faded" shape="STAR">None</entry>
+    </importance>
+    <autoReplace></autoReplace>
+    <projectTarget date="None" last="0" mode="words">15000</projectTarget>
+    <dailyTarget auto="no" last="0" date="2026-01-01">1000</dailyTarget>
+    <targetSkipRoots></targetSkipRoots>
+  </settings>
+  <content items="13" novelWords="30" notesWords="40" novelChars="180" notesChars="240">
+    <item handle="aaaaaaaaaa111" parent="None" root="aaaaaaaaaa111" order="0" type="ROOT" class="NOVEL">
+      <meta expanded="yes" />
+      <name status="sf12341" import="ia857f0">Novel</name>
+    </item>
+    <item handle="bbbbbbbbbb222" parent="aaaaaaaaaa111" root="aaaaaaaaaa111" order="0" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <meta heading="H2" wordCount="15" />
+      <name active="yes">Chapter One</name>
+    </item>
+    <item handle="cccccccccc333" parent="None" root="cccccccccc333" order="1" type="ROOT" class="CHARACTER">
+      <meta expanded="yes" />
+      <name>Characters</name>
+    </item>
+    <item handle="dddddddddd444" parent="cccccccccc333" root="cccccccccc333" order="0" type="FILE" class="CHARACTER" layout="NOTE">
+      <meta heading="H1" wordCount="8" />
+      <name>Jane Smith</name>
+    </item>
+    <item handle="eeeeeeeeee555" parent="cccccccccc333" root="cccccccccc333" order="1" type="FILE" class="CHARACTER" layout="NOTE">
+      <meta heading="H1" wordCount="10" />
+      <name>John and Bob</name>
+    </item>
+    <item handle="ffffffffff666" parent="None" root="ffffffffff666" order="2" type="ROOT" class="WORLD">
+      <meta expanded="yes" />
+      <name>World</name>
+    </item>
+    <item handle="6666666666666" parent="ffffffffff666" root="ffffffffff666" order="0" type="FILE" class="WORLD" layout="NOTE">
+      <meta heading="H1" wordCount="4" />
+      <name>Earth</name>
+    </item>
+    <item handle="7777777777777" parent="None" root="7777777777777" order="3" type="ROOT" class="PLOT">
+      <meta expanded="yes" />
+      <name>Plot</name>
+    </item>
+    <item handle="8888888888888" parent="7777777777777" root="7777777777777" order="0" type="FILE" class="PLOT" layout="NOTE">
+      <meta heading="H1" wordCount="6" />
+      <name>Main Plot</name>
+    </item>
+    <item handle="9999999999999" parent="None" root="9999999999999" order="4" type="ROOT" class="ARCHIVE">
+      <meta expanded="no" />
+      <name>Archive</name>
+    </item>
+    <item handle="aaaaaaaaaaaaa" parent="9999999999999" root="9999999999999" order="0" type="FILE" class="ARCHIVE" layout="NOTE">
+      <meta heading="H1" wordCount="3" />
+      <name>Old Note</name>
+    </item>
+    <item handle="bbbbbbbbbbbbb" parent="None" root="bbbbbbbbbbbbb" order="5" type="ROOT" class="TRASH">
+      <meta expanded="no" />
+      <name>Trash</name>
+    </item>
+    <item handle="ccccccccccccc" parent="bbbbbbbbbbbbb" root="bbbbbbbbbbbbb" order="0" type="FILE" class="TRASH" layout="NOTE">
+      <meta heading="H1" wordCount="3" />
+      <name>Deleted Note</name>
+    </item>
+  </content>
+</novelWriterXML>
+"""
+
+CHAPTER_MD = """\
+## Chapter One
+
+@pov: Jane
+@location: Earth
+@plot: Main
+@story: Scene1
+
+%Synopsis: Chapter synopsis.
+
+Chapter text.
+
+### Scene One
+
+@tag: Scene1
+@pov: John
+@char: John
+@mention: Jane
+
+Scene One text.
+
+### Scene Two
+
+@char: John, jane
+@location: Earth
+
+Scene Two text.
+"""
+
+JANE_MD = """\
+# Jane Smith
+
+@tag: Jane | Jane Smith
+
+@char: John
+@mention: Bob, Atlantis
+
+Jane's bio.
+"""
+
+JOHN_BOB_MD = """\
+# John Smith
+
+@tag: John | John Smith
+
+@char: Bob
+
+John's bio.
+
+# Bob Smith
+
+@tag: Bob | Robert Smith
+
+@char: john
+
+Bob's bio.
+"""
+
+EARTH_MD = """\
+# Earth
+
+@tag: Earth
+
+The homeworld.
+"""
+
+PLOT_MD = """\
+# Main
+
+@tag: Main | Main Plot
+
+The main arc.
+
+# Main Again
+
+@tag: main
+
+Duplicate section.
+"""
+
+ARCHIVE_MD = """\
+# Old Note
+
+@tag: Archived
+
+Archived.
+"""
+
+TRASH_MD = """\
+# Deleted Note
+
+@tag: Trashed
+
+Deleted.
+"""
+
+TAG_DOCS = {
+    "bbbbbbbbbb222": CHAPTER_MD,
+    "dddddddddd444": JANE_MD,
+    "eeeeeeeeee555": JOHN_BOB_MD,
+    "6666666666666": EARTH_MD,
+    "8888888888888": PLOT_MD,
+    "aaaaaaaaaaaaa": ARCHIVE_MD,
+    "ccccccccccccc": TRASH_MD,
+}
+
+
+@pytest.fixture()
+def tags_project(make_project) -> Project:
+    """The synthetic tag project above, opened."""
+    return Project(make_project(TAGS_XML, docs=TAG_DOCS))

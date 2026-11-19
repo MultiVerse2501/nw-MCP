@@ -15,12 +15,13 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from mcp import types as mcp_types
 from mcp.server.fastmcp import FastMCP
 
 from nw_mcp import __version__
 from nw_mcp.config import Config
 from nw_mcp.constants import SERVER_NAME
-from nw_mcp.mcp_layer import read_tools
+from nw_mcp.mcp_layer import read_tools, resources
 
 INSTRUCTIONS = """\
 Unofficial MCP server for novelWriter projects.
@@ -129,6 +130,134 @@ def create_server(config: Config) -> FastMCP:
     )
     def search_text(query: str, regex: bool = False, max_results: int = 20) -> dict[str, Any]:
         return read_tools.search_text(config, query, regex=regex, max_results=max_results)
+
+    @mcp.tool(
+        name="list_tags",
+        description=(
+            "List every tag defined in the project, grouped by category "
+            "(CHARACTER, WORLD, PLOT, ...), with display names and the "
+            "note or document where each tag is defined. Optionally limit "
+            "to one category. Use this to discover which characters, "
+            "locations and plot threads exist before querying them."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def list_tags(item_class: str | None = None) -> dict[str, Any]:
+        return read_tools.list_tags(config, item_class=item_class)
+
+    @mcp.tool(
+        name="get_tag",
+        description=(
+            "Look up one tag: the note that defines it (with its text) and "
+            "every section that references it, in story order, with the "
+            "reference keywords (@pov, @char, @location, ...). Tags are "
+            "case-insensitive. Mentions (@mention) are excluded unless "
+            "include_mentions=true. If the tag name is defined more than "
+            "once, returns ambiguous=true with all candidates."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def get_tag(tag: str, include_mentions: bool = False) -> dict[str, Any]:
+        return read_tools.get_tag(config, tag, include_mentions=include_mentions)
+
+    @mcp.tool(
+        name="find_scenes",
+        description=(
+            "Find outline headings that reference given tags: pass one or "
+            "more filters (pov, focus, char, location, plot, time, object, "
+            "entity, custom, mention, story); all given filters must match "
+            "on the same heading (AND). Matching is case-insensitive and "
+            "per heading: a scene inherits nothing from its chapter. "
+            "Answers questions like 'every scene with X as POV at Y'."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def find_scenes(
+        pov: str | None = None,
+        focus: str | None = None,
+        char: str | None = None,
+        location: str | None = None,
+        plot: str | None = None,
+        time: str | None = None,
+        object: str | None = None,
+        entity: str | None = None,
+        custom: str | None = None,
+        mention: str | None = None,
+        story: str | None = None,
+    ) -> dict[str, Any]:
+        return read_tools.find_scenes(
+            config,
+            pov=pov,
+            focus=focus,
+            char=char,
+            location=location,
+            plot=plot,
+            time=time,
+            object=object,
+            entity=entity,
+            custom=custom,
+            mention=mention,
+            story=story,
+        )
+
+    # --- Resources (Phase 2) ---------------------------------------------------
+    # Same payloads as the tools, serialized as JSON text. Read-only and
+    # bounded exactly like the tools.
+
+    @mcp.resource(
+        "novelwriter://project",
+        description=(
+            "Project metadata: title, author, format version, word counts, "
+            "targets, item counts, labels and lock status."
+        ),
+        mime_type="application/json",
+    )
+    def resource_project() -> str:
+        return resources.project_resource(config)
+
+    @mcp.resource(
+        "novelwriter://outline",
+        description="The full novel outline with synopses and metadata keywords.",
+        mime_type="application/json",
+    )
+    def resource_outline() -> str:
+        return resources.outline_resource(config)
+
+    @mcp.resource(
+        "novelwriter://tags",
+        description=(
+            "The tag index: every defined tag with its definition site, grouped by category."
+        ),
+        mime_type="application/json",
+    )
+    def resource_tags() -> str:
+        return resources.tags_resource(config)
+
+    @mcp.resource(
+        "novelwriter://doc/{handle}",
+        description=(
+            "One document's full text by 13-char hex handle, paginated "
+            "(same payload as read_document)."
+        ),
+        mime_type="application/json",
+    )
+    def resource_document(handle: str) -> str:
+        return resources.document_resource(config, handle)
+
+    # mcp 1.19.x (pinned <1.20: no win_arm64 wheels for its cryptography
+    # dependency) never advertises resource templates: FastMCP's low-level
+    # resources/list handler wraps the static resource list without the
+    # resourceTemplates field, while template *reads* work fine. Re-register
+    # the handler to return both, matching the MCP spec. Drop this shim when
+    # the SDK pin is lifted.
+    lowlevel = mcp._mcp_server  # no public accessor in this SDK version
+
+    @lowlevel.list_resources()
+    async def _list_resources_with_templates() -> mcp_types.ListResourcesResult:
+        return mcp_types.ListResourcesResult(
+            resources=list(await mcp.list_resources()),
+            resourceTemplates=list(await mcp.list_resource_templates()),
+        )
 
     # --- Opt-in write tools (Phase 4+) --------------------------------------
     # Registered only when the user asked for them (plan section 7: write

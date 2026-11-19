@@ -28,9 +28,10 @@ from typing import Any
 from nw_mcp import __version__
 from nw_mcp.config import Config
 from nw_mcp.constants import SERVER_NAME
+from nw_mcp.domain import tags as tags_domain
 from nw_mcp.domain.outline import OutlineEntry, build_outline
 from nw_mcp.errors import AmbiguousTitleError, NwMcpError
-from nw_mcp.storage.documents import ParsedDocument, count_words, section_text
+from nw_mcp.storage.documents import Heading, ParsedDocument, count_words, section_text
 from nw_mcp.storage.project import Project
 
 MAX_RESULTS_CAP = 100
@@ -416,4 +417,205 @@ def search_text(
         "matches": bounded,
         "total_matches": total,
         "truncated": bounded_truncated or total > len(matches),
+    }
+
+
+# --- tool 6: list_tags -----------------------------------------------------------
+
+
+def _heading_dict(heading: Heading | None) -> dict[str, Any] | None:
+    if heading is None:
+        return None
+    return {"level": heading.level, "title": heading.title, "marker": heading.marker}
+
+
+def _definition_dict(definition) -> dict[str, Any]:
+    return {
+        "tag": definition.tag,
+        "name": definition.name,
+        "display_name": definition.display_name,
+        "category": definition.category,
+        "handle": definition.handle,
+        "label": definition.label,
+        "root_label": definition.root_label,
+        "heading": _heading_dict(definition.heading),
+    }
+
+
+def _reference_dict(reference) -> dict[str, Any]:
+    return {
+        "tag": reference.tag,
+        "keywords": list(reference.keywords),
+        "handle": reference.handle,
+        "label": reference.label,
+        "root_label": reference.root_label,
+        "heading": _heading_dict(reference.heading),
+    }
+
+
+def list_tags(config: Config, item_class: str | None = None) -> dict[str, Any]:
+    """Return all defined tags grouped by category, with definition sites."""
+    try:
+        project = Project(config.project_path)
+        index = tags_domain.build_tag_index(project, include_archive=config.include_archive)
+    except NwMcpError as exc:
+        return _error(str(exc))
+
+    entries = []
+    for defs in index.definitions.values():
+        entry = _definition_dict(defs[0])
+        if len(defs) > 1:
+            entry["ambiguous"] = True  # duplicate definitions; get_tag reports the candidates
+        entries.append(entry)
+
+    if item_class is not None:
+        wanted = item_class.upper()
+        entries = [entry for entry in entries if entry["category"] == wanted]
+
+    bounded, truncated = _entries_within(entries, config.max_chars)
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for entry in bounded:
+        grouped.setdefault(entry["category"], []).append(entry)
+
+    return {
+        "tags": grouped,
+        "tag_count": len(entries),
+        "truncated": truncated,
+        "include_archive": config.include_archive,
+    }
+
+
+# --- tool 7: get_tag ---------------------------------------------------------------
+
+
+def get_tag(config: Config, tag: str, include_mentions: bool = False) -> dict[str, Any]:
+    """Return one tag's definition site, defining document text and references."""
+    if not tag or not tag.strip():
+        return _error("'tag' must not be empty.")
+
+    try:
+        project = Project(config.project_path)
+        lookup = tags_domain.get_tag(
+            project,
+            tag,
+            include_mentions=include_mentions,
+            include_archive=config.include_archive,
+        )
+    except NwMcpError as exc:
+        return _error(str(exc))
+
+    if lookup.ambiguous:
+        return {
+            "tag": lookup.tag,
+            "ambiguous": True,
+            "candidates": [_definition_dict(candidate) for candidate in lookup.candidates],
+            "note": (
+                f"Tag '{lookup.tag}' is defined {len(lookup.candidates)} times. "
+                "Each candidate lists its definition site."
+            ),
+        }
+
+    definition = lookup.definition
+    assert definition is not None  # non-ambiguous lookups always carry one
+
+    doc = project.document(definition.handle)
+    text = "\n".join(doc.body_lines)
+    start, end = 0, min(config.max_chars, len(text))
+    next_offset = end if end < len(text) else None
+
+    references = [_reference_dict(ref) for ref in lookup.references]
+    bounded_refs, refs_truncated = _entries_within(references, config.max_chars)
+
+    result: dict[str, Any] = {
+        "tag": definition.tag,
+        "name": definition.name,
+        "display_name": definition.display_name,
+        "category": definition.category,
+        "definition": _definition_dict(definition),
+        "document": {
+            "handle": definition.handle,
+            "label": definition.label,
+            "text": text[start:end],
+            "next_offset": next_offset,
+            "total_chars": len(text),
+        },
+        "references": bounded_refs,
+        "reference_count": len(references),
+        "truncated": next_offset is not None or refs_truncated,
+        "include_mentions": include_mentions,
+    }
+    return result
+
+
+# --- tool 8: find_scenes ------------------------------------------------------------
+
+_SCENE_FILTERS = (
+    "pov",
+    "focus",
+    "char",
+    "location",
+    "plot",
+    "time",
+    "object",
+    "entity",
+    "custom",
+    "mention",
+    "story",
+)
+
+
+def find_scenes(
+    config: Config,
+    pov: str | None = None,
+    focus: str | None = None,
+    char: str | None = None,
+    location: str | None = None,
+    plot: str | None = None,
+    time: str | None = None,
+    object: str | None = None,
+    entity: str | None = None,
+    custom: str | None = None,
+    mention: str | None = None,
+    story: str | None = None,
+) -> dict[str, Any]:
+    """Return outline entries matching all given reference-keyword filters."""
+    requested = {
+        key: value
+        for key, value in (
+            ("pov", pov),
+            ("focus", focus),
+            ("char", char),
+            ("location", location),
+            ("plot", plot),
+            ("time", time),
+            ("object", object),
+            ("entity", entity),
+            ("custom", custom),
+            ("mention", mention),
+            ("story", story),
+        )
+        if value is not None
+    }
+    blank = [key for key, value in requested.items() if not value.strip()]
+    if blank:
+        return _error(f"Filter values must not be blank: {', '.join(blank)}.")
+    if not requested:
+        return _error("Provide at least one filter: " + ", ".join(_SCENE_FILTERS) + ".")
+
+    try:
+        project = Project(config.project_path)
+        entries = tags_domain.find_scenes(
+            project, requested, include_archive=config.include_archive
+        )
+    except NwMcpError as exc:
+        return _error(str(exc))
+
+    serialized = [_outline_entry(entry) for entry in entries]
+    bounded, truncated = _entries_within(serialized, config.max_chars)
+    return {
+        "filters": requested,
+        "scenes": bounded,
+        "match_count": len(serialized),
+        "truncated": truncated,
+        "include_archive": config.include_archive,
     }

@@ -14,12 +14,26 @@ EXPECTED_TOOLS = {
     "read_document",
     "read_section",
     "search_text",
+    "list_tags",
+    "get_tag",
+    "find_scenes",
 }
+
+EXPECTED_RESOURCES = {"novelwriter://project", "novelwriter://outline", "novelwriter://tags"}
+EXPECTED_RESOURCE_TEMPLATES = {"novelwriter://doc/{handle}"}
 
 
 def _registered_tools(config: Config):
     server = create_server(config)
     return asyncio.run(server.list_tools())
+
+
+def _registered_resources(config: Config):
+    server = create_server(config)
+    return (
+        asyncio.run(server.list_resources()),
+        asyncio.run(server.list_resource_templates()),
+    )
 
 
 def test_all_read_only_tools_registered():
@@ -47,3 +61,32 @@ def test_tool_descriptions_present():
     for tool in tools:
         if tool.name in EXPECTED_TOOLS:
             assert tool.description, f"{tool.name} is missing a description"
+
+
+def test_all_resources_registered():
+    resources, templates = _registered_resources(Config.from_environ({}))
+    assert {str(resource.uri) for resource in resources} == EXPECTED_RESOURCES
+    assert {template.uriTemplate for template in templates} == EXPECTED_RESOURCE_TEMPLATES
+
+
+def test_resource_descriptions_present():
+    resources, templates = _registered_resources(Config.from_environ({}))
+    for resource in resources:
+        assert resource.description, f"{resource.uri} is missing a description"
+    for template in templates:
+        assert template.description, f"{template.uriTemplate} is missing a description"
+
+
+def test_resources_list_advertises_templates_on_wire():
+    # Regression test for the mcp 1.19.x shim in server.py: the low-level
+    # resources/list handler must include resourceTemplates, not only the
+    # static resources (the MCP spec returns both in one result).
+    from mcp import types as mcp_types
+
+    server = create_server(Config.from_environ({}))
+    handler = server._mcp_server.request_handlers[mcp_types.ListResourcesRequest]
+    request = mcp_types.ListResourcesRequest(method="resources/list", params=None)
+    result = asyncio.run(handler(request)).root  # ServerResult is a RootModel here
+
+    assert {str(r.uri) for r in result.resources} == EXPECTED_RESOURCES
+    assert {str(t.uriTemplate) for t in result.resourceTemplates} == EXPECTED_RESOURCE_TEMPLATES
