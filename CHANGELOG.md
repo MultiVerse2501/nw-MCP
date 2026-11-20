@@ -8,6 +8,23 @@ aims to follow [Semantic Versioning](https://semver.org).
 
 ### Added
 
+- Phase 5 (v0.5 structural writes): opt-in write tools `append_to_document`
+  (append prose to one heading section, default the last; a blank separator
+  keeps the new text its own paragraph; existing lines are never reflowed),
+  `replace_document_text` (exactly one match required; matches that touch
+  headings or `@`/`%` metadata lines are refused; multi-line matches adapt
+  to the file's line endings), and `create_document` (new 13-hex handle,
+  collision-checked; `content/<handle>.md` with a spec-conformant `+++`
+  front-matter block whose `textHash` matches novelWriter's own rule; the
+  `nwProject.nwx` item block is inserted after the parent's last descendant
+  in the file's own indentation and attribute order, with the `items` count
+  kept truthful — never a re-serialization). Created documents inherit
+  class/status/importance from the parent; heading level is derived from a
+  document parent's own level (chapter ## -> scene ###), else H1. Trash
+  parents refused. All Phase 4 safety guarantees apply unchanged (lock
+  guard, `.mcp-backups/` backup of every touched file, atomic write,
+  re-parse verification with automatic rollback that also removes a rolled-
+  back new document; `meta/` never written; F9 note in every result).
 - Phase 4 (v0.4 safe edits): opt-in write tools `update_synopsis` and
   `update_metadata`, registered only with `NW_MCP_ALLOW_WRITE=1` and
   annotated `destructiveHint`. Each write validates arguments, respects

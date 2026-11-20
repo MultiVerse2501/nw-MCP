@@ -34,7 +34,13 @@ core; writing tools are off by default and only work when you explicitly set
   is guarded by a lock-file check, backed up to a timestamped `.mcp-backups/` folder, written
   atomically, and verified by re-parsing (auto-restored on any inconsistency). The novelWriter
   index is never written — rebuild it (F9) after edits.
-- **Structural writes (planned v0.5)** — append, text replace, document creation.
+- **Structural writes (v0.5)** — with `NW_MCP_ALLOW_WRITE=1`: `append_to_document` appends prose
+  paragraphs to one heading section (never reflowing existing lines), `replace_document_text`
+  replaces one exact, unique match (refusing 0 or several matches, and any contact with headings
+  or `@`/`%` metadata lines), and `create_document` adds a new document to the tree — a
+  spec-conformant `content/<handle>.md` plus a minimal, style-preserving `nwProject.nwx` edit.
+  Prose-only payloads: lines starting with `#`, `@` or `%` are refused everywhere. Same safety
+  pipeline as v0.4; Trash parents refused.
 
 ### What it will not do
 

@@ -63,12 +63,19 @@ def test_no_write_tools_without_opt_in():
 
 
 def test_write_tools_registered_on_opt_in():
-    # Phase 4: update_synopsis / update_metadata exist only with allow_write.
+    # Phase 4+5: the five write tools exist only with allow_write.
+    write_names = {
+        "update_synopsis",
+        "update_metadata",
+        "append_to_document",
+        "replace_document_text",
+        "create_document",
+    }
     tools = _registered_tools(Config(allow_write=True))
     names = {tool.name for tool in tools}
-    assert {"update_synopsis", "update_metadata"} <= names
+    assert write_names <= names
     for tool in tools:
-        if tool.name in {"update_synopsis", "update_metadata"}:
+        if tool.name in write_names:
             assert tool.annotations is not None
             assert tool.annotations.destructiveHint is True
             assert tool.annotations.readOnlyHint is False
