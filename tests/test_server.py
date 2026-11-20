@@ -17,7 +17,13 @@ EXPECTED_TOOLS = {
     "list_tags",
     "get_tag",
     "find_scenes",
+    "continuity_report",
+    "character_timeline",
+    "pov_distribution",
+    "word_count_report",
 }
+
+EXPECTED_PROMPTS = {"check_continuity", "summarize_chapter", "review_pacing", "find_plot_threads"}
 
 EXPECTED_RESOURCES = {"novelwriter://project", "novelwriter://outline", "novelwriter://tags"}
 EXPECTED_RESOURCE_TEMPLATES = {"novelwriter://doc/{handle}"}
@@ -90,3 +96,32 @@ def test_resources_list_advertises_templates_on_wire():
 
     assert {str(r.uri) for r in result.resources} == EXPECTED_RESOURCES
     assert {str(t.uriTemplate) for t in result.resourceTemplates} == EXPECTED_RESOURCE_TEMPLATES
+
+
+# --- Phase 3 prompts ---------------------------------------------------------------
+
+
+def _registered_prompts(config: Config):
+    server = create_server(config)
+    return asyncio.run(server.list_prompts())
+
+
+def test_all_prompts_registered():
+    prompts = _registered_prompts(Config.from_environ({}))
+    assert {prompt.name for prompt in prompts} == EXPECTED_PROMPTS
+
+
+def test_prompt_descriptions_present():
+    for prompt in _registered_prompts(Config.from_environ({})):
+        assert prompt.description, f"{prompt.name} is missing a description"
+
+
+def test_prompt_call_returns_user_message(analysis_project_path):
+    from pathlib import Path
+
+    server = create_server(Config(project_path=Path(analysis_project_path)))
+    result = asyncio.run(server.get_prompt("review_pacing"))
+    assert result.messages, "prompt returned no messages"
+    text = result.messages[0].content.text
+    assert "pacing" in text.lower()
+    assert '"jane"' in text

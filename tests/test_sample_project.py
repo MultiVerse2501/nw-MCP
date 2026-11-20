@@ -13,9 +13,10 @@ from pathlib import Path
 import pytest
 
 from nw_mcp.config import Config
+from nw_mcp.domain import analysis
 from nw_mcp.domain.outline import build_outline
 from nw_mcp.domain.tags import build_tag_index, find_scenes, get_tag
-from nw_mcp.mcp_layer import read_tools, resources
+from nw_mcp.mcp_layer import analysis_tools, prompts, read_tools, resources
 from nw_mcp.storage.project import Project
 
 SAMPLE_PROJECT_PATH = Path(r"C:\Users\takan\nw\Sample Project")
@@ -196,3 +197,120 @@ def test_phase2_tools_on_sample(project: Project) -> None:
     doc_resource = json.loads(resources.document_resource(config, "b4fef342a2591"))
     assert doc_resource["label"] == "Where is John?"
     assert "@pov: Jane" in doc_resource["text"]
+
+
+# --- Phase 3: analysis ---------------------------------------------------------------
+
+
+def test_continuity_report_on_sample(project: Project) -> None:
+    report = analysis.continuity_report(project)
+
+    assert report["undefined_references"] == {}  # every sample reference resolves
+    assert {tag["tag"] for tag in report["unused_tags"]} == {"formatting", "scene"}
+    assert report["duplicate_count"] == 0
+
+    assert [(entry["title"], entry["word_count"]) for entry in report["scenes_without_pov"]] == [
+        ("My Novel", 57),
+        ("Part One", 16),
+        ("Basic Formatting", 76),
+        ("Some Section Here", 77),
+        ("Text Alignment and Indentation", 109),
+        ("Interlude", 103),
+        ("Alice\u2019s Adventures in Wonderland", 95),
+    ]
+    assert report["missing_synopses_count"] == 15  # only So it Begins has a synopsis
+
+
+def test_character_timeline_on_sample(project: Project) -> None:
+    timeline = analysis.character_timeline(project, "Jane")
+
+    assert timeline["display_name"] == "Jane Smith"
+    assert timeline["summary"] == {
+        "appearances": 5,
+        "roles": {"char": 1, "focus": 1, "pov": 4},
+        "locations": ["Earth", "Space"],
+    }
+    first = timeline["appearances"][0]
+    assert (first["title"], first["roles"]) == ("Making a Scene", ["pov", "char"])
+    assert (first["locations"], first["word_count"]) == (["Earth"], 339)
+    last = timeline["appearances"][-1]
+    assert (last["title"], last["locations"]) == ("Where is John?", ["Space"])
+
+
+def test_pov_distribution_on_sample(project: Project) -> None:
+    dist = analysis.pov_distribution(project)
+
+    assert [pov["tag"] for pov in dist["povs"]] == ["jane", "john", "alice"]  # story order
+    jane, john, alice = dist["povs"]
+    assert (jane["entries"], jane["word_count"]) == (4, 403)
+    assert jane["chapters"] == ["Basic Formatting", "So it Begins"]
+    assert (john["entries"], john["word_count"]) == (2, 113)
+    assert (alice["entries"], alice["word_count"]) == (3, 4246)
+    assert alice["chapters"] == ["Down the Rabbit-Hole", "The Pool of Tears"]
+    assert len(dist["scenes_without_pov"]) == 7
+
+
+def test_word_count_report_on_sample(project: Project) -> None:
+    report = analysis.word_count_report(project)
+
+    assert report["computed"]["novel_words"] == 5480
+    assert report["computed"]["notes_words"] == 562
+    assert report["recorded"]["novel_words"] == 5561
+    assert report["recorded"]["notes_words"] == 601
+
+    assert report["target"]["novel_words_toward_target"] == 1139  # minus skipped Alice root
+    assert report["target"]["project_target"] == 15000
+    assert report["target"]["percent"] == 7.6
+    assert report["skip_roots"] == [
+        {"handle": "d2d81f4831814", "label": "Alice in Wonderland (Sample)"}
+    ]
+
+    roots = {root["label"]: root for root in report["by_root"]}
+    assert roots["Novel"]["novel_words"] == 1139
+    assert roots["Alice in Wonderland (Sample)"]["skipped"] is True
+
+    outline = {row["title"]: row for row in report["outline"]}
+    assert outline["So it Begins"]["own_words"] == 15
+    assert outline["So it Begins"]["total_words"] == 73  # + Where is John? + We Found John!
+    assert outline["Basic Formatting"]["total_words"] == 705
+    assert outline["Part One"]["total_words"] == 897
+    assert outline["Down the Rabbit-Hole"]["total_words"] == 2141
+    assert outline["The Pool of Tears"]["total_words"] == 2105
+    assert report["outline_word_sum"] == 5295
+    assert report["unsectioned_novel_words"] == 185  # Introduction + pre-heading text
+
+
+def test_phase3_tools_on_sample(project: Project) -> None:
+    config = Config(project_path=SAMPLE_PROJECT_PATH)
+
+    timeline = analysis_tools.character_timeline(config, "jane")
+    assert timeline["appearance_count"] == 5 and timeline["truncated"] is False
+    assert "error" in analysis_tools.character_timeline(config, "Nobody")
+
+    dist = analysis_tools.pov_distribution(config)
+    assert dist["summary"]["pov_characters"] == 3
+
+    audit = analysis_tools.continuity_report(config)
+    assert audit["unused_count"] == 2 and audit["truncated"] is False
+
+    counts = analysis_tools.word_count_report(config)
+    assert counts["computed"]["novel_words"] == 5480
+    assert counts["target"]["percent"] == 7.6
+
+
+def test_phase3_prompts_on_sample(project: Project) -> None:
+    config = Config(project_path=SAMPLE_PROJECT_PATH)
+
+    text = prompts.check_continuity(config, "jane")
+    assert "Jane Smith" in text and "Making a Scene" in text
+    assert "story order" in text
+
+    text = prompts.summarize_chapter(config, "So it Begins")
+    assert "Where is John?" in text and "We Found John!" in text
+
+    text = prompts.review_pacing(config)
+    assert "povs" in text and "scenes_without_pov" in text
+
+    # The sample defines no PLOT tags at all.
+    text = prompts.find_plot_threads(config, "Nothing")
+    assert "PLOT" in text

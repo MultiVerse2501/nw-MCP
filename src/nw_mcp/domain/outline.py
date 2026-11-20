@@ -41,6 +41,7 @@ class OutlineEntry:
     word_count: int = 0
     char_count: int = 0
     start_line: int = 0  # within the document body
+    section_index: int = 0  # index into ParsedDocument.sections (internal; not serialized)
 
 
 def build_outline(project: Project, *, include_archive: bool = False) -> list[OutlineEntry]:
@@ -103,6 +104,7 @@ def _entry(
         word_count=words,
         char_count=chars,
         start_line=section.start_line,
+        section_index=index,
     )
 
 

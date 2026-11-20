@@ -336,6 +336,179 @@ TAG_DOCS = {
 
 
 @pytest.fixture()
-def tags_project(make_project) -> Project:
+def tags_project_path(make_project) -> Path:
+    """Path of the synthetic Phase 2 tag project."""
+    return make_project(TAGS_XML, docs=TAG_DOCS)
+
+
+@pytest.fixture()
+def tags_project(tags_project_path) -> Project:
     """The synthetic tag project above, opened."""
-    return Project(make_project(TAGS_XML, docs=TAG_DOCS))
+    return Project(tags_project_path)
+
+
+# --- Phase 3 analysis project ----------------------------------------------------
+# Exercises: continuity gaps (undefined @pov/@char/@mention references, an
+# unused tag, scenes without POV, missing synopses), a timeline across
+# chapter, scene and partition levels with @plot/@location data, POV
+# grouping including an undefined POV value, targetSkipRoots, per-status
+# word counts, and a @plot reference chain for the prompts. Word counts are
+# chosen so the report assertions below are exact (prose-only split).
+
+ANALYSIS_XML = """\
+<?xml version='1.0' encoding='utf-8'?>
+<novelWriterXML appVersion="26.2.3" hexVersion="0x260203f0" fileVersion="1.6" fileRevision="0" timeStamp="2026-01-01 00:00:00">
+  <project id="11111111-1111-1111-1111-111111111111" saveCount="3" autoCount="1" editTime="60" indexRevision="5">
+    <name>Analysis Project</name>
+    <author>Tester</author>
+  </project>
+  <settings>
+    <doBackup>yes</doBackup>
+    <status>
+      <entry key="sf12341" count="1" color="#969896" shape="STAR">New</entry>
+      <entry key="s78ea90" count="0" color="green" shape="STAR">Finished</entry>
+    </status>
+    <importance>
+      <entry key="ia857f0" count="2" color="faded" shape="STAR">None</entry>
+    </importance>
+    <autoReplace></autoReplace>
+    <projectTarget date="None" last="0" mode="words">5000</projectTarget>
+    <dailyTarget auto="no" last="0" date="2026-01-01">1000</dailyTarget>
+    <targetSkipRoots>
+      <entry>cccccccccc333</entry>
+    </targetSkipRoots>
+  </settings>
+  <content items="11" novelWords="19" notesWords="9" novelChars="110" notesChars="50">
+    <item handle="aaaaaaaaaa111" parent="None" root="aaaaaaaaaa111" order="0" type="ROOT" class="NOVEL">
+      <meta expanded="yes" />
+      <name status="sf12341" import="ia857f0">Novel</name>
+    </item>
+    <item handle="bbbbbbbbbb222" parent="aaaaaaaaaa111" root="aaaaaaaaaa111" order="0" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <meta heading="H2" wordCount="15" />
+      <name status="sf12341" import="ia857f0">Chapter One</name>
+    </item>
+    <item handle="cccccccccc333" parent="None" root="cccccccccc333" order="1" type="ROOT" class="NOVEL">
+      <meta expanded="yes" />
+      <name status="sf12341" import="ia857f0">Skip Root</name>
+    </item>
+    <item handle="dddddddddd444" parent="cccccccccc333" root="cccccccccc333" order="0" type="FILE" class="NOVEL" layout="DOCUMENT">
+      <meta heading="H1" wordCount="4" />
+      <name status="s78ea90" import="ia857f0">Other Scene</name>
+    </item>
+    <item handle="eeeeeeeeee555" parent="None" root="eeeeeeeeee555" order="2" type="ROOT" class="CHARACTER">
+      <meta expanded="yes" />
+      <name>Characters</name>
+    </item>
+    <item handle="ffffffffff666" parent="eeeeeeeeee555" root="eeeeeeeeee555" order="0" type="FILE" class="CHARACTER" layout="NOTE">
+      <meta heading="H1" wordCount="2" />
+      <name>Jane Smith</name>
+    </item>
+    <item handle="6666666666666" parent="eeeeeeeeee555" root="eeeeeeeeee555" order="1" type="FILE" class="CHARACTER" layout="NOTE">
+      <meta heading="H1" wordCount="2" />
+      <name>Ghost</name>
+    </item>
+    <item handle="5555555555555" parent="None" root="5555555555555" order="3" type="ROOT" class="PLOT">
+      <meta expanded="yes" />
+      <name>Plot</name>
+    </item>
+    <item handle="4444444444444" parent="5555555555555" root="5555555555555" order="0" type="FILE" class="PLOT" layout="NOTE">
+      <meta heading="H1" wordCount="3" />
+      <name>Quest</name>
+    </item>
+    <item handle="9999999999999" parent="None" root="9999999999999" order="4" type="ROOT" class="WORLD">
+      <meta expanded="yes" />
+      <name>Locations</name>
+    </item>
+    <item handle="7777777777777" parent="9999999999999" root="9999999999999" order="0" type="FILE" class="WORLD" layout="NOTE">
+      <meta heading="H1" wordCount="2" />
+      <name>Earth</name>
+    </item>
+  </content>
+</novelWriterXML>
+"""
+
+ANALYSIS_CHAPTER_MD = """\
+## Chapter One
+
+@pov: Jane, Stranger
+@location: Earth
+@plot: Quest
+
+%Synopsis: Chapter synopsis.
+
+Chapter body text with five words exactly.
+
+### Scene One
+
+@focus: Jane
+@char: John
+
+Scene one body.
+
+### Scene Two
+
+Scene two body text here.
+"""
+
+ANALYSIS_OTHER_MD = """\
+# Other
+
+@pov: Jane
+
+Other chapter prose here.
+"""
+
+ANALYSIS_JANE_MD = """\
+# Jane Smith
+
+@tag: Jane | Jane Smith
+
+@mention: Atlantis
+
+Jane's note.
+"""
+
+ANALYSIS_GHOST_MD = """\
+# Ghost
+
+@tag: Ghost
+
+Ghost note.
+"""
+
+ANALYSIS_QUEST_MD = """\
+# Quest
+
+@tag: Quest
+
+Find the sword.
+"""
+
+ANALYSIS_EARTH_MD = """\
+# Earth
+
+@tag: Earth
+
+The homeworld.
+"""
+
+ANALYSIS_DOCS = {
+    "bbbbbbbbbb222": ANALYSIS_CHAPTER_MD,
+    "dddddddddd444": ANALYSIS_OTHER_MD,
+    "ffffffffff666": ANALYSIS_JANE_MD,
+    "6666666666666": ANALYSIS_GHOST_MD,
+    "4444444444444": ANALYSIS_QUEST_MD,
+    "7777777777777": ANALYSIS_EARTH_MD,
+}
+
+
+@pytest.fixture()
+def analysis_project_path(make_project) -> Path:
+    """Path of the synthetic Phase 3 analysis project."""
+    return make_project(ANALYSIS_XML, docs=ANALYSIS_DOCS)
+
+
+@pytest.fixture()
+def analysis_project(analysis_project_path) -> Project:
+    """The synthetic Phase 3 analysis project, opened."""
+    return Project(analysis_project_path)

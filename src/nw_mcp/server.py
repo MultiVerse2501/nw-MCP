@@ -21,7 +21,7 @@ from mcp.server.fastmcp import FastMCP
 from nw_mcp import __version__
 from nw_mcp.config import Config
 from nw_mcp.constants import SERVER_NAME
-from nw_mcp.mcp_layer import read_tools, resources
+from nw_mcp.mcp_layer import analysis_tools, prompts, read_tools, resources
 
 INSTRUCTIONS = """\
 Unofficial MCP server for novelWriter projects.
@@ -199,6 +199,114 @@ def create_server(config: Config) -> FastMCP:
             mention=mention,
             story=story,
         )
+
+    # --- Analysis (Phase 3) ----------------------------------------------------
+
+    @mcp.tool(
+        name="continuity_report",
+        description=(
+            "Audit the project for continuity gaps: tag references that "
+            "point at no defined tag (grouped by keyword), defined tags "
+            "nothing references, tags defined more than once, headings "
+            "with prose but no @pov of their own, and headings missing a "
+            "%Synopsis. Stable grouped output. Run this before editing "
+            "or when the user asks what is inconsistent."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def continuity_report() -> dict[str, Any]:
+        return analysis_tools.continuity_report(config)
+
+    @mcp.tool(
+        name="character_timeline",
+        description=(
+            "One character's appearances in story order: heading title "
+            "and level, role (@pov/@focus/@char/@mention), @location and "
+            "@plot values, synopsis and word count per appearance, plus "
+            "a role/location summary. Works for any defined tag; the "
+            "most useful for characters. Mentions are included by "
+            "default; set include_mentions=false for presence only."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def character_timeline(tag: str, include_mentions: bool = True) -> dict[str, Any]:
+        return analysis_tools.character_timeline(config, tag, include_mentions=include_mentions)
+
+    @mcp.tool(
+        name="pov_distribution",
+        description=(
+            "POV balance across the novel: per POV character the number "
+            "of headings carrying their @pov, total words, chapter "
+            "spread and heading levels, in first-appearance order. Also "
+            "lists headings with prose but no own @pov. Use for POV "
+            "rotation and balance questions."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def pov_distribution() -> dict[str, Any]:
+        return analysis_tools.pov_distribution(config)
+
+    @mcp.tool(
+        name="word_count_report",
+        description=(
+            "Word-count report: computed novel vs notes totals (prose "
+            "only) next to the project's recorded numbers, progress "
+            "against projectTarget (respecting targetSkipRoots), "
+            "per-novel-root and per-status breakdowns, and the outline "
+            "with each heading's own words and the roll-up over its "
+            "descendants (scenes into chapters into partitions)."
+        ),
+        annotations={"readOnlyHint": True},
+    )
+    def word_count_report() -> dict[str, Any]:
+        return analysis_tools.word_count_report(config)
+
+    # --- Prompts (Phase 3) -------------------------------------------------------
+    # Prebuilt analysis requests; each embeds the data for one task.
+
+    @mcp.prompt(
+        name="check_continuity",
+        description=(
+            "Build a continuity-check request for one character or "
+            "location: gathers the tag's defining note and its "
+            "appearances in story order (roles, locations, mentions) "
+            "and instructs the model to report contradictions."
+        ),
+    )
+    def prompt_check_continuity(tag: str) -> str:
+        return prompts.check_continuity(config, tag)
+
+    @mcp.prompt(
+        name="summarize_chapter",
+        description=(
+            "Build a chapter-summary request: the chapter's and scenes' "
+            "synopses plus their texts, ready for the model to "
+            "summarize."
+        ),
+    )
+    def prompt_summarize_chapter(chapter: str) -> str:
+        return prompts.summarize_chapter(config, chapter)
+
+    @mcp.prompt(
+        name="review_pacing",
+        description=(
+            "Build a pacing-review request: POV distribution and scene "
+            "lengths for rotation and balance analysis."
+        ),
+    )
+    def prompt_review_pacing() -> str:
+        return prompts.review_pacing(config)
+
+    @mcp.prompt(
+        name="find_plot_threads",
+        description=(
+            "Build a plot-thread request: follows one @plot tag through "
+            "the story in order, with synopses, to trace the arc and "
+            "gaps."
+        ),
+    )
+    def prompt_find_plot_threads(plot: str) -> str:
+        return prompts.find_plot_threads(config, plot)
 
     # --- Resources (Phase 2) ---------------------------------------------------
     # Same payloads as the tools, serialized as JSON text. Read-only and
