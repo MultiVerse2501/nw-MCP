@@ -308,6 +308,17 @@ def test_phase3_prompts_on_sample(project: Project) -> None:
     text = prompts.summarize_chapter(config, "So it Begins")
     assert "Where is John?" in text and "We Found John!" in text
 
+    # Any outline level is summarizable; siblings are not children.
+    text = prompts.summarize_chapter(config, "Making a Scene")
+    assert "level 3" in text
+    assert "Some Section Here" in text and "Text Alignment and Indentation" in text
+    assert "Another Scene" not in text  # sibling scene, not a child
+
+    # Two roots share the document label "Title Page" -> ambiguous, not silent.
+    text = prompts.summarize_chapter(config, "Title Page")
+    assert "matches several headings" in text
+    assert "My Novel" in text and "Adventures" in text
+
     text = prompts.review_pacing(config)
     assert "povs" in text and "scenes_without_pov" in text
 

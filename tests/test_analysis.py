@@ -251,7 +251,24 @@ def test_summarize_chapter_prompt_truncates(analysis_project_path) -> None:
 def test_summarize_chapter_prompt_unknown_chapter(analysis_project_path) -> None:
     config = Config(project_path=analysis_project_path)
     text = prompts.summarize_chapter(config, "No Such Chapter")
-    assert "Chapter One" in text  # lists available chapters
+    assert "Chapter One" in text  # lists available headings
+    assert "get_outline" in text
+
+
+def test_summarize_chapter_prompt_scene_level(analysis_project_path) -> None:
+    """Any outline level is summarizable; siblings are not mistaken for children."""
+    config = Config(project_path=analysis_project_path)
+    text = prompts.summarize_chapter(config, "Scene One")
+    assert "level 3" in text
+    assert "Scene one body." in text  # the scene's own prose
+    assert "Scene two body text here." not in text  # sibling scene, not a child
+
+
+def test_summarize_chapter_prompt_ambiguous_scene(analysis_project_path) -> None:
+    config = Config(project_path=analysis_project_path)
+    text = prompts.summarize_chapter(config, "Scene")
+    assert "matches several headings" in text
+    assert "Scene One" in text and "Scene Two" in text
 
 
 def test_review_pacing_prompt(analysis_project_path) -> None:

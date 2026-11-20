@@ -97,7 +97,8 @@ def check_continuity(config: Config, tag: str) -> str:
 
 
 def summarize_chapter(config: Config, chapter: str) -> str:
-    """Summarize a chapter from its synopses and scene texts."""
+    """Summarize an outline heading (chapter, scene, or section) from its
+    synopses and texts."""
     if not chapter or not chapter.strip():
         return "Provide the chapter title (or document label) to summarize."
 
@@ -107,31 +108,44 @@ def summarize_chapter(config: Config, chapter: str) -> str:
     except NwMcpError as exc:
         return f"Cannot read the project: {exc}"
 
-    chapters = [entry for entry in outline if entry.level == 2]
     needle = chapter.strip().casefold()
-    exact = [
-        entry for entry in chapters if needle in (entry.title.casefold(), entry.label.casefold())
-    ]
-    if len(exact) > 1:
-        titles = ", ".join(f"'{entry.title}' ({entry.label})" for entry in exact)
-        return (
-            f"'{chapter}' matches several chapters: {titles}. Re-run with the exact chapter title."
-        )
-    if not exact:
-        exact = [entry for entry in chapters if needle in entry.title.casefold()]
-    if len(exact) > 1:
-        titles = ", ".join(f"'{entry.title}'" for entry in exact)
-        return (
-            f"'{chapter}' matches several chapters: {titles}. Re-run with the exact chapter title."
-        )
-    if not exact:
-        available = ", ".join(f"'{entry.title}'" for entry in chapters)
-        return (
-            f"No chapter titled '{chapter}'. Chapters in this project: {available}. "
-            "Level-2 headings only; use get_outline to see the full structure."
-        )
 
-    chosen = exact[0]
+    def _collapse_by_document(entries: list[OutlineEntry]) -> list[OutlineEntry]:
+        """Keep one hit per document (its top outline entry), preserving order.
+
+        A document label names the whole document, not each heading in it,
+        so a multi-heading document must not turn into several candidates.
+        """
+        seen: dict[str, OutlineEntry] = {}
+        for entry in entries:
+            seen.setdefault(entry.handle, entry)
+        return list(seen.values())
+
+    chosen: OutlineEntry | None = None
+    for collapse_by_doc, matcher in (
+        (False, lambda e: needle == e.title.casefold()),
+        (True, lambda e: needle == e.label.casefold()),
+        (False, lambda e: needle in e.title.casefold()),
+        (True, lambda e: needle in e.label.casefold()),
+    ):
+        hits = [entry for entry in outline if matcher(entry)]
+        if collapse_by_doc:
+            hits = _collapse_by_document(hits)
+        if not hits:
+            continue
+        if len(hits) > 1:
+            titles = ", ".join(f"'{entry.title}' ({entry.label})" for entry in hits)
+            return f"'{chapter}' matches several headings: {titles}. Re-run with the exact title."
+        chosen = hits[0]
+        break
+
+    if chosen is None:
+        available = ", ".join(dict.fromkeys(f"'{entry.title}'" for entry in outline))
+        return (
+            f"No chapter or scene titled '{chapter}'. Headings in this project: "
+            f"{available}. Any outline level matches (chapters, scenes, sections); "
+            "use get_outline to see the full structure."
+        )
     index = outline.index(chosen)
     budget = config.max_chars
 
@@ -140,7 +154,7 @@ def summarize_chapter(config: Config, chapter: str) -> str:
 
     scenes: list[dict[str, Any]] = []
     for entry in outline[index + 1 :]:
-        if entry.level <= 2:
+        if entry.level <= chosen.level:
             break
         text, used = _fit(_section_prose(project, entry), budget)
         budget -= used
@@ -173,16 +187,17 @@ def summarize_chapter(config: Config, chapter: str) -> str:
         }
     )
     return (
-        f"Summarize the chapter '{chosen.title}' (document '{chosen.label}').\n\n"
-        f"Chapter text and scenes in story order (JSON):\n{data}\n\n"
+        f"Summarize the outline entry '{chosen.title}' (document "
+        f"'{chosen.label}', level {chosen.level}).\n\n"
+        f"Entry text and child scenes in story order (JSON):\n{data}\n\n"
         "Instructions:\n"
-        "- Summarize what happens in the chapter: the action arc, POV "
-        "characters, locations, and how the chapter ends.\n"
+        "- Summarize what happens in it: the action arc, POV characters, "
+        "locations, and how it ends.\n"
         "- Note which scenes have synopses and whether the synopses still "
         "match the scene text.\n"
         "- Keep it a few paragraphs; quote at most one short line if it "
-        "carries the chapter's turn.\n"
-        "- If any text says [truncated] or [omitted], part of the chapter "
+        "carries the turn.\n"
+        "- If any text says [truncated] or [omitted], part of the text "
         "was cut to fit; summarize what is present and say so."
     )
 
