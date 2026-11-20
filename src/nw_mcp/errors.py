@@ -7,7 +7,9 @@ Anything else escaping a tool is a bug in this server, not in the input.
 
 from __future__ import annotations
 
-from nw_mcp.constants import SUPPORTED_FILE_VERSIONS
+from pathlib import Path
+
+from nw_mcp.constants import LOCK_FILE_NAME, SUPPORTED_FILE_VERSIONS
 
 
 class NwMcpError(Exception):
@@ -75,3 +77,19 @@ class TagNotFoundError(NwMcpError):
         super().__init__(
             f"No tag '{tag}' is defined in this project. Use list_tags to see defined tags."
         )
+
+
+class ProjectLockedError(NwMcpError):
+    """novelWriter has the project open, so writes are refused."""
+
+    def __init__(self, project_path: Path) -> None:
+        self.project_path = project_path
+        super().__init__(
+            f"Project is locked: '{project_path / LOCK_FILE_NAME}' exists, so "
+            "novelWriter has the project open and may rewrite files at any "
+            "moment. Close the project in novelWriter first, then retry."
+        )
+
+
+class WriteError(NwMcpError):
+    """A write operation was refused or failed its post-write verification."""

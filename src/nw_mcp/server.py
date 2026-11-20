@@ -370,8 +370,10 @@ def create_server(config: Config) -> FastMCP:
     # --- Opt-in write tools (Phase 4+) --------------------------------------
     # Registered only when the user asked for them (plan section 7: write
     # tools must not exist at all unless NW_MCP_ALLOW_WRITE=1).
-    # if config.allow_write:
-    #     write_tools.register(mcp, config)
+    if config.allow_write:
+        from nw_mcp.mcp_layer import write_tools
+
+        write_tools.register(mcp, config)
 
     return mcp
 

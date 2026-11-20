@@ -62,6 +62,19 @@ def test_no_write_tools_without_opt_in():
     assert not any(name.startswith(write_prefixes) or "write" in name for name in names)
 
 
+def test_write_tools_registered_on_opt_in():
+    # Phase 4: update_synopsis / update_metadata exist only with allow_write.
+    tools = _registered_tools(Config(allow_write=True))
+    names = {tool.name for tool in tools}
+    assert {"update_synopsis", "update_metadata"} <= names
+    for tool in tools:
+        if tool.name in {"update_synopsis", "update_metadata"}:
+            assert tool.annotations is not None
+            assert tool.annotations.destructiveHint is True
+            assert tool.annotations.readOnlyHint is False
+            assert tool.description, f"{tool.name} is missing a description"
+
+
 def test_tool_descriptions_present():
     tools = _registered_tools(Config.from_environ({}))
     for tool in tools:

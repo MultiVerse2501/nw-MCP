@@ -1,6 +1,7 @@
 # nw-MCP — Unofficial MCP server for novelWriter
 
-**Status:** early development — the file-format parser and most tools are not implemented yet.
+**Status:** phases 1–4 implemented (read core, story bible, analysis, opt-in safe edits);
+structural writes (v0.5) and the release packaging (v1.0) are not implemented yet.
 See the [roadmap](#roadmap) for what lands in which phase.
 
 > [!IMPORTANT]
@@ -19,7 +20,7 @@ It is an **analysis and continuity assistant**, not an AI co-writer. Reading and
 core; writing tools are off by default and only work when you explicitly set
 `NW_MCP_ALLOW_WRITE=1`.
 
-### Planned capabilities
+### Capabilities
 
 - **Project overview** — title, author, word counts, project tree with statuses.
 - **Outline-first reading** — parts, chapters and scenes in order, with synopses and POV, so the
@@ -28,8 +29,12 @@ core; writing tools are off by default and only work when you explicitly set
   each is defined, and where it is referenced.
 - **Continuity analysis** — undefined and unused tags, scenes without POV, missing synopses,
   character timelines, POV distribution, word-count targets.
-- **Opt-in writes (later phases)** — synopsis and metadata edits, guarded by a project lock-file
-  check, timestamped backups and atomic writes.
+- **Opt-in safe edits (v0.4)** — with `NW_MCP_ALLOW_WRITE=1`: `update_synopsis` and
+  `update_metadata` edit only `%Synopsis:` / `@keyword:` lines of one heading section. Every write
+  is guarded by a lock-file check, backed up to a timestamped `.mcp-backups/` folder, written
+  atomically, and verified by re-parsing (auto-restored on any inconsistency). The novelWriter
+  index is never written — rebuild it (F9) after edits.
+- **Structural writes (planned v0.5)** — append, text replace, document creation.
 
 ### What it will not do
 

@@ -30,6 +30,10 @@ DOC_FILE_EXTENSIONS: tuple[str, ...] = (".md", ".nwd")
 # write to it, and only reads it if that ever turns out to be useful.
 OFF_LIMITS_DIR_NAMES = (META_DIR_NAME,)
 
+# Write tools (Phase 4+) copy every file they touch here (inside the
+# project folder, timestamped subfolder per write) before modifying it.
+BACKUP_DIR_NAME = ".mcp-backups"
+
 # --- Format version gate ----------------------------------------------------
 # Project file format versions this server has been checked against.
 # novelWriter 26.2.3 writes fileVersion="1.6" (verified against the

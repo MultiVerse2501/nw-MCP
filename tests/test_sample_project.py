@@ -325,3 +325,61 @@ def test_phase3_prompts_on_sample(project: Project) -> None:
     # The sample defines no PLOT tags at all.
     text = prompts.find_plot_threads(config, "Nothing")
     assert "PLOT" in text
+
+
+def _line_change(old: bytes, new: bytes) -> tuple[list[str], list[str]]:
+    """Removed and added lines between the two file versions (with endings)."""
+    import difflib
+
+    old_lines = old.decode("utf-8").splitlines(keepends=True)
+    new_lines = new.decode("utf-8").splitlines(keepends=True)
+    diff = list(difflib.ndiff(old_lines, new_lines))
+    removed = [line[2:] for line in diff if line.startswith("- ")]
+    added = [line[2:] for line in diff if line.startswith("+ ")]
+    return removed, added
+
+def test_phase4_write_round_trip_on_copy(tmp_path: Path) -> None:
+    """Run both Phase 4 write tools on a copy of the real sample project.
+
+    Proxy for the plan's Phase 4 round-trip acceptance: the byte diff must
+    be exactly the intended line, and the read layers must see the change.
+    (Opening the copy in novelWriter itself stays a manual step.)
+    """
+    import shutil
+
+    from nw_mcp.mcp_layer import write_tools
+
+    copy = tmp_path / "sample-copy"
+    shutil.copytree(SAMPLE_PROJECT_PATH, copy)
+    lock = copy / "nwProject.lock"
+    if lock.exists():
+        lock.unlink()  # the copy is ours; the real project stays untouched
+
+    config = Config(project_path=copy, allow_write=True)
+
+    # 1. Replace the one %Synopsis line of the single-section doc.
+    target = copy / "content" / "88706ddc78b1b.md"  # "So it Begins"
+    old = target.read_bytes()
+    result = write_tools.update_synopsis(config, "88706ddc78b1b", "Set by the MCP server.")
+    assert "error" not in result
+    removed, added = _line_change(old, target.read_bytes())
+    assert removed and added and len(removed) == len(added) == 1
+    assert removed[0].startswith("%Synopsis:") and "MCP server." in added[0]
+    assert Path(result["backup"]).read_bytes() == old
+
+    # 2. The scene has no @char line yet -> add creates it after @pov/@location.
+    target = copy / "content" / "b4fef342a2591.md"  # "Where is John?"
+    old = target.read_bytes()
+    result = write_tools.update_metadata(
+        config, "b4fef342a2591", "char", ["Bob"], mode="add"
+    )
+    assert "error" not in result
+    removed, added = _line_change(old, target.read_bytes())
+    assert removed == [] and added == ["@char: Bob\n"]
+
+    # 3. The read layers agree with the writes.
+    project = Project(copy)
+    outline = {entry.title: entry for entry in build_outline(project)}
+    assert outline["So it Begins"].synopsis == "Set by the MCP server."
+    scenes = find_scenes(project, {"char": "Bob"})
+    assert any(entry.title == "Where is John?" for entry in scenes)
