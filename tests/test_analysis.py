@@ -37,7 +37,10 @@ def test_continuity_reports_gaps(analysis_project: Project) -> None:
     assert [tag["tag"] for tag in report["unused_tags"]] == ["ghost"]  # Quest IS referenced
     assert report["duplicate_count"] == 0
 
-    assert [entry["title"] for entry in report["scenes_without_pov"]] == ["Scene One", "Scene Two"]
+    assert [entry["title"] for entry in report["headings_without_pov"]] == [
+        "Scene One",
+        "Scene Two",
+    ]
     assert [entry["title"] for entry in report["missing_synopses"]] == [
         "Scene One",
         "Scene Two",
@@ -127,7 +130,7 @@ def test_pov_distribution_groups_and_chapter_spread(analysis_project: Project) -
     # An undefined POV value is still grouped, without display metadata.
     assert stranger["display_name"] is None and stranger["category"] is None
     assert (stranger["entries"], stranger["word_count"]) == (1, 7)
-    assert [entry["title"] for entry in dist["scenes_without_pov"]] == ["Scene One", "Scene Two"]
+    assert [entry["title"] for entry in dist["headings_without_pov"]] == ["Scene One", "Scene Two"]
     assert dist["summary"]["entries_with_pov"] == 2  # headings, not @pov values
 
 
@@ -171,6 +174,17 @@ def test_word_count_report_totals_and_target(analysis_project_path) -> None:
 
     assert report["outline_word_sum"] == 19
     assert report["unsectioned_novel_words"] == 0
+
+
+def test_word_count_report_unset_target_reports_null_progress(make_project, minimal_xml) -> None:
+    """``projectTarget`` 0 is what novelWriter stores for 'no target set':
+    percent and remaining then stay null instead of turning negative."""
+    project_path = make_project(minimal_xml.replace(">15000<", ">0<"))
+    report = analysis.word_count_report(Project(project_path))
+
+    assert report["target"]["project_target"] == 0
+    assert report["target"]["percent"] is None
+    assert report["target"]["remaining"] is None
 
 
 def test_word_count_report_outline_rollups(analysis_project: Project) -> None:
@@ -274,7 +288,7 @@ def test_summarize_chapter_prompt_ambiguous_scene(analysis_project_path) -> None
 def test_review_pacing_prompt(analysis_project_path) -> None:
     config = Config(project_path=analysis_project_path)
     text = prompts.review_pacing(config)
-    assert '"jane"' in text and "scenes_without_pov" in text
+    assert '"jane"' in text and "headings_without_pov" in text
 
 
 def test_find_plot_threads_prompt_happy_path(analysis_project_path) -> None:

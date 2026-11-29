@@ -15,7 +15,7 @@ from typing import Any
 from nw_mcp.config import Config
 from nw_mcp.domain import analysis as analysis_domain
 from nw_mcp.errors import NwMcpError
-from nw_mcp.mcp_layer.read_tools import _entries_within, _error
+from nw_mcp.mcp_layer._output import entries_within, error
 from nw_mcp.storage.project import Project
 
 
@@ -25,15 +25,15 @@ def continuity_report(config: Config) -> dict[str, Any]:
         project = Project(config.project_path)
         report = analysis_domain.continuity_report(project, include_archive=config.include_archive)
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
     bounded, truncated = {}, False
-    for key in ("unused_tags", "duplicate_tags", "scenes_without_pov", "missing_synopses"):
-        bounded[key], truncated = _entries_within(report[key], config.max_chars)
+    for key in ("unused_tags", "duplicate_tags", "headings_without_pov", "missing_synopses"):
+        bounded[key], truncated = entries_within(report[key], config.max_chars)
     undefined = {}
     undefined_truncated = False
     for keyword, entries in sorted(report["undefined_references"].items()):
-        kept, hit = _entries_within(entries, config.max_chars)
+        kept, hit = entries_within(entries, config.max_chars)
         undefined[keyword] = kept
         undefined_truncated = undefined_truncated or hit
 
@@ -44,8 +44,8 @@ def continuity_report(config: Config) -> dict[str, Any]:
         "unused_count": report["unused_count"],
         "duplicate_tags": bounded["duplicate_tags"],
         "duplicate_count": report["duplicate_count"],
-        "scenes_without_pov": bounded["scenes_without_pov"],
-        "scenes_without_pov_count": report["scenes_without_pov_count"],
+        "headings_without_pov": bounded["headings_without_pov"],
+        "headings_without_pov_count": report["headings_without_pov_count"],
         "missing_synopses": bounded["missing_synopses"],
         "missing_synopses_count": report["missing_synopses_count"],
         "outline_entries": report["outline_entries"],
@@ -57,7 +57,7 @@ def continuity_report(config: Config) -> dict[str, Any]:
 def character_timeline(config: Config, tag: str, include_mentions: bool = True) -> dict[str, Any]:
     """One character's (or any tag's) appearances in story order."""
     if not tag or not tag.strip():
-        return _error("'tag' must not be empty.")
+        return error("'tag' must not be empty.")
 
     try:
         project = Project(config.project_path)
@@ -68,9 +68,9 @@ def character_timeline(config: Config, tag: str, include_mentions: bool = True) 
             include_archive=config.include_archive,
         )
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
-    appearances, truncated = _entries_within(result["appearances"], config.max_chars)
+    appearances, truncated = entries_within(result["appearances"], config.max_chars)
     return {
         **result,
         "appearances": appearances,
@@ -86,13 +86,13 @@ def pov_distribution(config: Config) -> dict[str, Any]:
         project = Project(config.project_path)
         result = analysis_domain.pov_distribution(project, include_archive=config.include_archive)
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
-    povs, povs_truncated = _entries_within(result["povs"], config.max_chars)
-    without, without_truncated = _entries_within(result["scenes_without_pov"], config.max_chars)
+    povs, povs_truncated = entries_within(result["povs"], config.max_chars)
+    without, without_truncated = entries_within(result["headings_without_pov"], config.max_chars)
     return {
         "povs": povs,
-        "scenes_without_pov": without,
+        "headings_without_pov": without,
         "summary": result["summary"],
         "truncated": povs_truncated or without_truncated,
         "include_archive": config.include_archive,
@@ -105,11 +105,11 @@ def word_count_report(config: Config) -> dict[str, Any]:
         project = Project(config.project_path)
         report = analysis_domain.word_count_report(project, include_archive=config.include_archive)
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
-    outline, outline_truncated = _entries_within(report["outline"], config.max_chars)
-    roots, roots_truncated = _entries_within(report["by_root"], config.max_chars)
-    statuses, status_truncated = _entries_within(report["by_status"], config.max_chars)
+    outline, outline_truncated = entries_within(report["outline"], config.max_chars)
+    roots, roots_truncated = entries_within(report["by_root"], config.max_chars)
+    statuses, status_truncated = entries_within(report["by_status"], config.max_chars)
 
     return {
         "computed": report["computed"],

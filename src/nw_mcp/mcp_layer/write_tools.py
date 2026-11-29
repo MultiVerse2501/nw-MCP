@@ -58,6 +58,7 @@ from nw_mcp.constants import (
     PROJECT_FILE_NAME,
 )
 from nw_mcp.errors import NwMcpError, ProjectLockedError, WriteError
+from nw_mcp.mcp_layer._output import error
 from nw_mcp.storage.documents import (
     HEADING_RE,
     KEYWORD_RE,
@@ -113,9 +114,7 @@ def register(mcp: FastMCP, config: Config) -> None:
         ),
         annotations={"readOnlyHint": False, "destructiveHint": True},
     )
-    def tool_update_synopsis(
-        handle: str, text: str, heading: str | None = None
-    ) -> dict[str, Any]:
+    def tool_update_synopsis(handle: str, text: str, heading: str | None = None) -> dict[str, Any]:
         return update_synopsis(config, handle, text, heading=heading)
 
     @mcp.tool(
@@ -139,9 +138,7 @@ def register(mcp: FastMCP, config: Config) -> None:
         mode: str = "replace",
         heading: str | None = None,
     ) -> dict[str, Any]:
-        return update_metadata(
-            config, handle, keyword, values or [], mode=mode, heading=heading
-        )
+        return update_metadata(config, handle, keyword, values or [], mode=mode, heading=heading)
 
     @mcp.tool(
         name="append_to_document",
@@ -177,9 +174,7 @@ def register(mcp: FastMCP, config: Config) -> None:
         ),
         annotations={"readOnlyHint": False, "destructiveHint": True},
     )
-    def tool_replace_document_text(
-        handle: str, old_text: str, new_text: str
-    ) -> dict[str, Any]:
+    def tool_replace_document_text(handle: str, old_text: str, new_text: str) -> dict[str, Any]:
         return replace_document_text(config, handle, old_text, new_text)
 
     @mcp.tool(
@@ -214,9 +209,8 @@ def update_synopsis(
 ) -> dict[str, Any]:
     """Set the ``%Synopsis:`` line of one heading section."""
     if not config.allow_write:
-        return _error(
-            "Writes are disabled: start the server with NW_MCP_ALLOW_WRITE=1 "
-            "to enable them."
+        return error(
+            "Writes are disabled: start the server with NW_MCP_ALLOW_WRITE=1 to enable them."
         )
     try:
         cleaned = _clean_line(text, what="text")
@@ -228,11 +222,9 @@ def update_synopsis(
         span = _span_lines(raw, start, end)
         new_span = _build_synopsis_span(span, cleaned)
         expectation = _expect_synopsis(cleaned)
-        return _commit(
-            project, item, doc_path, doc, index, raw, start, end, new_span, expectation
-        )
+        return _commit(project, item, doc_path, doc, index, raw, start, end, new_span, expectation)
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
 
 def update_metadata(
@@ -246,9 +238,8 @@ def update_metadata(
 ) -> dict[str, Any]:
     """Add/replace/remove one ``@keyword:`` line of one heading section."""
     if not config.allow_write:
-        return _error(
-            "Writes are disabled: start the server with NW_MCP_ALLOW_WRITE=1 "
-            "to enable them."
+        return error(
+            "Writes are disabled: start the server with NW_MCP_ALLOW_WRITE=1 to enable them."
         )
     try:
         name = _clean_keyword(keyword)
@@ -256,9 +247,7 @@ def update_metadata(
             raise WriteError(f"mode must be one of {list(WRITE_MODES)}, got {mode!r}.")
         if mode == "remove":
             if values:
-                raise WriteError(
-                    "mode 'remove' deletes the whole @keyword line; pass no values."
-                )
+                raise WriteError("mode 'remove' deletes the whole @keyword line; pass no values.")
             expected: tuple[str, ...] = ()
             cleaned_values: list[str] = []
         else:
@@ -285,7 +274,7 @@ def update_metadata(
         result["mode"] = mode
         return result
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
 
 # --- argument cleaning -------------------------------------------------------------
@@ -333,9 +322,7 @@ def _clean_keyword(keyword: str) -> str:
         )
     if name not in WRITE_KEYWORDS:
         allowed = ", ".join(f"@{key}" for key in WRITE_KEYWORDS)
-        raise WriteError(
-            f"Keyword '@{name}' is not editable here. Allowed keywords: {allowed}."
-        )
+        raise WriteError(f"Keyword '@{name}' is not editable here. Allowed keywords: {allowed}.")
     return name
 
 
@@ -414,9 +401,7 @@ def _section_span(doc: ParsedDocument, index: int) -> tuple[int, int]:
     """Body-line span (start inclusive, end exclusive) of section ``index``."""
     start = doc.sections[index].start_line
     end = (
-        doc.sections[index + 1].start_line
-        if index + 1 < len(doc.sections)
-        else len(doc.body_lines)
+        doc.sections[index + 1].start_line if index + 1 < len(doc.sections) else len(doc.body_lines)
     )
     return start, end
 
@@ -455,11 +440,7 @@ def _build_synopsis_span(span: list[str], cleaned: str) -> list[str]:
     """Replace the ``%Synopsis:`` line, or insert it into a prose-free section."""
     for offset, line in enumerate(span[1:], start=1):
         match = TYPED_COMMENT_RE.match(line)
-        if (
-            match is not None
-            and match.group(2) is None
-            and match.group(1).casefold() == "synopsis"
-        ):
+        if match is not None and match.group(2) is None and match.group(1).casefold() == "synopsis":
             new_line = f"{SYNOPSIS_PREFIX} {cleaned}{_line_ending(line)}"
             return [*span[:offset], new_line, *span[offset + 1 :]]
     prose = [line for line in span[1:] if not line.startswith(("@", "%")) and line.strip()]
@@ -697,10 +678,6 @@ def _atomic_write(path: Path, text: str) -> None:
     _atomic_write_bytes(path, text.encode("utf-8"))
 
 
-def _error(message: str) -> dict[str, Any]:
-    return {"error": message}
-
-
 # --- Phase 5: structural writes (append / replace / create) --------------------------
 
 # Layouts a created document may have (nwx ``layout`` attribute).
@@ -717,7 +694,7 @@ def append_to_document(
 ) -> dict[str, Any]:
     """Append prose lines to one heading section (default: the last)."""
     if not config.allow_write:
-        return _error(_WRITES_DISABLED)
+        return error(_WRITES_DISABLED)
     try:
         lines = _clean_prose_lines(text, what="text")
         project, item, doc_path = _prepare_write(config, handle)
@@ -743,13 +720,22 @@ def append_to_document(
         new_span = [*span, *block]
         verify = _verify_append(doc, index, added_body)
         result = _commit(
-            project, item, doc_path, doc, index, raw, start, end, new_span,
-            _noop_expectation, verify=verify,
+            project,
+            item,
+            doc_path,
+            doc,
+            index,
+            raw,
+            start,
+            end,
+            new_span,
+            _noop_expectation,
+            verify=verify,
         )
         result["appended_lines"] = len(lines)
         return result
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
 
 def replace_document_text(
@@ -757,7 +743,7 @@ def replace_document_text(
 ) -> dict[str, Any]:
     """Replace one exact, unique occurrence of ``old_text`` (prose only)."""
     if not config.allow_write:
-        return _error(_WRITES_DISABLED)
+        return error(_WRITES_DISABLED)
     try:
         if not old_text.strip():
             raise WriteError("'old_text' must not be empty (exact-match replacement).")
@@ -785,8 +771,7 @@ def replace_document_text(
             raise WriteError(f"old_text has no match in '{item.name}'{hint}.")
         if count > 1:
             raise WriteError(
-                f"old_text matches {count} places in '{item.name}'; "
-                "the match must be unique."
+                f"old_text matches {count} places in '{item.name}'; the match must be unique."
             )
 
         span_start = body_start + body.index(match_text)
@@ -810,7 +795,8 @@ def replace_document_text(
             if offset >= span_end:
                 break
         touched_titles = [
-            doc.sections[i].heading.title if doc.sections[i].heading is not None
+            doc.sections[i].heading.title
+            if doc.sections[i].heading is not None
             else "(before the first heading)"
             for i in touched
         ]
@@ -845,7 +831,7 @@ def replace_document_text(
             "note": INDEX_NOTE,
         }
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
 
 def create_document(
@@ -853,13 +839,11 @@ def create_document(
 ) -> dict[str, Any]:
     """Create a document under ``parent``: new .md file + nwx tree entry."""
     if not config.allow_write:
-        return _error(_WRITES_DISABLED)
+        return error(_WRITES_DISABLED)
     try:
         clean_layout = layout.strip().upper() if isinstance(layout, str) else ""
         if clean_layout not in CREATE_LAYOUTS:
-            raise WriteError(
-                f"layout must be one of {list(CREATE_LAYOUTS)}, got {layout!r}."
-            )
+            raise WriteError(f"layout must be one of {list(CREATE_LAYOUTS)}, got {layout!r}.")
         clean_label = label.strip() if isinstance(label, str) else ""
         if not clean_label:
             raise WriteError("'label' must not be empty.")
@@ -922,9 +906,7 @@ def create_document(
 
         anchor = _insertion_anchor(old_items, parent_item.handle, ends)
         insert_at = ends[anchor] + 1
-        insert_pos = next(
-            i for i, it in enumerate(old_items) if it.handle == anchor
-        ) + 1
+        insert_pos = next(i for i, it in enumerate(old_items) if it.handle == anchor) + 1
         newline = _line_ending(nwx_lines[starts[parent_item.handle]]) or "\n"
         item_indent, child_indent = indents[parent_item.handle]
         status_attr = f' status="{parent_item.status}"' if parent_item.status else ""
@@ -987,8 +969,14 @@ def create_document(
         try:
             _atomic_write_bytes(nwx_path, new_nwx_text.encode("utf-8"))
             _verify_create(
-                nwx_path, md_path, old_items, insert_pos, new_item,
-                clean_label, level, prose_lines,
+                nwx_path,
+                md_path,
+                old_items,
+                insert_pos,
+                new_item,
+                clean_label,
+                level,
+                prose_lines,
             )()
         except NwMcpError as exc:
             _atomic_write_bytes(nwx_path, backup.read_bytes())
@@ -1011,16 +999,13 @@ def create_document(
             "note": INDEX_NOTE,
         }
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
 
 # --- Phase 5 helpers -----------------------------------------------------------------
 
 
-_WRITES_DISABLED = (
-    "Writes are disabled: start the server with NW_MCP_ALLOW_WRITE=1 "
-    "to enable them."
-)
+_WRITES_DISABLED = "Writes are disabled: start the server with NW_MCP_ALLOW_WRITE=1 to enable them."
 
 
 def _clean_prose_lines(text: str, *, what: str) -> list[str]:
@@ -1067,8 +1052,7 @@ def _noop_expectation(new_doc: ParsedDocument, index: int) -> None:
 
 def _heading_signature(doc: ParsedDocument) -> tuple[tuple[int, str, bool] | None, ...]:
     return tuple(
-        section.heading
-        and (section.heading.level, section.heading.title, section.heading.marker)
+        section.heading and (section.heading.level, section.heading.title, section.heading.marker)
         for section in doc.sections
     )
 
@@ -1221,9 +1205,7 @@ def _verify_create(
         parsed = parse_project_file(nwx_path)
         expected = (*old_items[:insert_pos], new_item, *old_items[insert_pos:])
         if parsed.items != expected:
-            raise WriteError(
-                "The project tree after creation does not match the expected items."
-            )
+            raise WriteError("The project tree after creation does not match the expected items.")
         doc = parse_document(md_path, new_item.handle)
         front_matter = doc.front_matter
         if (
@@ -1237,4 +1219,3 @@ def _verify_create(
             raise WriteError("The new document's body is not the expected heading + prose.")
 
     return verify
-

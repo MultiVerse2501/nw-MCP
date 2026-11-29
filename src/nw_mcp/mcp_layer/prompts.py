@@ -235,7 +235,7 @@ def review_pacing(config: Config) -> str:
     data = _json(
         {
             "povs": povs["povs"],
-            "scenes_without_pov": povs["scenes_without_pov"],
+            "headings_without_pov": povs["headings_without_pov"],
             "outline": outline,
         }
     )
@@ -246,7 +246,7 @@ def review_pacing(config: Config) -> str:
         "- POV rotation: how evenly do the POV characters alternate? Long "
         "runs of a single POV or a character who appears once early and "
         "never again are worth flagging. Headings with prose but no own "
-        "@pov are listed under scenes_without_pov (level tells you whether "
+        "@pov are listed under headings_without_pov (level tells you whether "
         "they are scenes or chapters).\n"
         "- Scene lengths: use own_words per heading and total_words for "
         "rolled-up chapters. Flag very short scenes (below ~200 words, "

@@ -20,7 +20,6 @@ Conventions:
 
 from __future__ import annotations
 
-import json
 import re
 from collections import Counter
 from typing import Any
@@ -31,6 +30,7 @@ from nw_mcp.constants import SERVER_NAME
 from nw_mcp.domain import tags as tags_domain
 from nw_mcp.domain.outline import OutlineEntry, build_outline
 from nw_mcp.errors import AmbiguousTitleError, NwMcpError
+from nw_mcp.mcp_layer._output import entries_within, error
 from nw_mcp.storage.documents import Heading, ParsedDocument, count_words, section_text
 from nw_mcp.storage.project import Project
 
@@ -49,25 +49,6 @@ def _server_info(config: Config) -> dict[str, Any]:
         "version": __version__,
         "allow_write": config.allow_write,
     }
-
-
-def _error(message: str) -> dict[str, Any]:
-    return {"error": message}
-
-
-def _entries_within(
-    entries: list[dict[str, Any]], max_chars: int
-) -> tuple[list[dict[str, Any]], bool]:
-    """Trim an entry list so its JSON stays under ``max_chars``."""
-    kept: list[dict[str, Any]] = []
-    used = 2  # the "[]" brackets
-    for entry in entries:
-        size = len(json.dumps(entry, ensure_ascii=False)) + 1
-        if kept and used + size > max_chars:
-            return kept, True
-        kept.append(entry)
-        used += size
-    return kept, False
 
 
 def _heading_for_line(doc: ParsedDocument, line_index: int) -> str | None:
@@ -165,7 +146,7 @@ def list_tree(
         items = project.items()
         root_item = project.item(root) if root is not None else None
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
     if item_class is not None:
         wanted = item_class.upper()
@@ -182,7 +163,7 @@ def list_tree(
             for item in items
             if item.item_class.upper() == wanted
         ]
-        bounded, truncated = _entries_within(flat, config.max_chars)
+        bounded, truncated = entries_within(flat, config.max_chars)
         return {"tree": bounded, "item_count": len(flat), "truncated": truncated}
 
     children: dict[str, list] = {}
@@ -206,7 +187,7 @@ def list_tree(
     else:
         tree = [node(item) for item in items if item.parent is None]
 
-    bounded, truncated = _entries_within(tree, config.max_chars)
+    bounded, truncated = entries_within(tree, config.max_chars)
     return {"tree": bounded, "item_count": len(items), "truncated": truncated}
 
 
@@ -234,7 +215,7 @@ def get_outline(
 ) -> dict[str, Any]:
     """Return novel headings in order, with synopses and metadata."""
     if level is not None and level not in _LEVELS:
-        return _error(
+        return error(
             f"'level' must be one of {list(_LEVELS)} (1=part, 2=chapter, 3=scene, 4=section)."
         )
 
@@ -243,7 +224,7 @@ def get_outline(
         entries = build_outline(project, include_archive=config.include_archive)
         root_item = project.item(root) if root is not None else None
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
     if root_item is not None:
         entries = [entry for entry in entries if entry.root_handle == root_item.handle]
@@ -251,7 +232,7 @@ def get_outline(
         entries = [entry for entry in entries if entry.level == level]
 
     serialized = [_outline_entry(entry) for entry in entries]
-    bounded, truncated = _entries_within(serialized, config.max_chars)
+    bounded, truncated = entries_within(serialized, config.max_chars)
     return {
         "outline": bounded,
         "entry_count": len(serialized),
@@ -271,14 +252,14 @@ def read_document(
 ) -> dict[str, Any]:
     """Return the full text of one document, paginated to max_chars."""
     if offset < 0:
-        return _error("'offset' must be >= 0.")
+        return error("'offset' must be >= 0.")
 
     try:
         project = Project(config.project_path)
         item = _resolve_item(project, handle, title)
         doc = project.document(item.handle)
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
     text = "\n".join(doc.body_lines)
     start = min(offset, len(text))
@@ -307,11 +288,11 @@ def read_section(config: Config, handle: str, heading: str | None = None) -> dic
         item = _resolve_item(project, handle, None)
         doc = project.document(item.handle)
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
     sections = [s for s in doc.sections if s.heading is not None]
     if not sections:
-        return _error(f"Document '{item.name}' has no heading sections.")
+        return error(f"Document '{item.name}' has no heading sections.")
 
     if heading is None:
         chosen = sections[0]
@@ -320,10 +301,10 @@ def read_section(config: Config, handle: str, heading: str | None = None) -> dic
         hits = [s for s in sections if needle in s.heading.title.casefold()]
         if not hits:
             titles = [s.heading.title for s in sections]
-            return _error(f"No section matching '{heading}' in '{item.name}'. Headings: {titles}")
+            return error(f"No section matching '{heading}' in '{item.name}'. Headings: {titles}")
         if len(hits) > 1:
             titles = [s.heading.title for s in hits]
-            return _error(
+            return error(
                 f"'{heading}' matches multiple sections in '{item.name}': {titles}. "
                 "Use a more specific heading text."
             )
@@ -362,9 +343,9 @@ def search_text(
 ) -> dict[str, Any]:
     """Search document text; returns short snippets with context."""
     if not query or not query.strip():
-        return _error("'query' must not be empty.")
+        return error("'query' must not be empty.")
     if max_results < 1:
-        return _error("'max_results' must be >= 1.")
+        return error("'max_results' must be >= 1.")
     max_results = min(max_results, MAX_RESULTS_CAP)
 
     pattern = None
@@ -372,12 +353,12 @@ def search_text(
         try:
             pattern = re.compile(query, re.IGNORECASE)
         except re.error as exc:
-            return _error(f"Invalid regular expression: {exc}")
+            return error(f"Invalid regular expression: {exc}")
 
     try:
         project = Project(config.project_path)
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
     needle = query.casefold()
     matches: list[dict[str, Any]] = []
@@ -410,7 +391,7 @@ def search_text(
                 }
             )
 
-    bounded, bounded_truncated = _entries_within(matches, config.max_chars)
+    bounded, bounded_truncated = entries_within(matches, config.max_chars)
     return {
         "query": query,
         "regex": regex,
@@ -459,7 +440,7 @@ def list_tags(config: Config, item_class: str | None = None) -> dict[str, Any]:
         project = Project(config.project_path)
         index = tags_domain.build_tag_index(project, include_archive=config.include_archive)
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
     entries = []
     for defs in index.definitions.values():
@@ -472,7 +453,7 @@ def list_tags(config: Config, item_class: str | None = None) -> dict[str, Any]:
         wanted = item_class.upper()
         entries = [entry for entry in entries if entry["category"] == wanted]
 
-    bounded, truncated = _entries_within(entries, config.max_chars)
+    bounded, truncated = entries_within(entries, config.max_chars)
     grouped: dict[str, list[dict[str, Any]]] = {}
     for entry in bounded:
         grouped.setdefault(entry["category"], []).append(entry)
@@ -491,7 +472,7 @@ def list_tags(config: Config, item_class: str | None = None) -> dict[str, Any]:
 def get_tag(config: Config, tag: str, include_mentions: bool = False) -> dict[str, Any]:
     """Return one tag's definition site, defining document text and references."""
     if not tag or not tag.strip():
-        return _error("'tag' must not be empty.")
+        return error("'tag' must not be empty.")
 
     try:
         project = Project(config.project_path)
@@ -502,7 +483,7 @@ def get_tag(config: Config, tag: str, include_mentions: bool = False) -> dict[st
             include_archive=config.include_archive,
         )
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
     if lookup.ambiguous:
         return {
@@ -524,7 +505,7 @@ def get_tag(config: Config, tag: str, include_mentions: bool = False) -> dict[st
     next_offset = end if end < len(text) else None
 
     references = [_reference_dict(ref) for ref in lookup.references]
-    bounded_refs, refs_truncated = _entries_within(references, config.max_chars)
+    bounded_refs, refs_truncated = entries_within(references, config.max_chars)
 
     result: dict[str, Any] = {
         "tag": definition.tag,
@@ -598,9 +579,9 @@ def find_scenes(
     }
     blank = [key for key, value in requested.items() if not value.strip()]
     if blank:
-        return _error(f"Filter values must not be blank: {', '.join(blank)}.")
+        return error(f"Filter values must not be blank: {', '.join(blank)}.")
     if not requested:
-        return _error("Provide at least one filter: " + ", ".join(_SCENE_FILTERS) + ".")
+        return error("Provide at least one filter: " + ", ".join(_SCENE_FILTERS) + ".")
 
     try:
         project = Project(config.project_path)
@@ -608,10 +589,10 @@ def find_scenes(
             project, requested, include_archive=config.include_archive
         )
     except NwMcpError as exc:
-        return _error(str(exc))
+        return error(str(exc))
 
     serialized = [_outline_entry(entry) for entry in entries]
-    bounded, truncated = _entries_within(serialized, config.max_chars)
+    bounded, truncated = entries_within(serialized, config.max_chars)
     return {
         "filters": requested,
         "scenes": bounded,

@@ -2,7 +2,15 @@
 
 Skipped when ``C:\\Users\\takan\\nw\\Sample Project`` (format 1.6, written
 by novelWriter 26.2.3) is not present. Expected values come from the
-survey recorded in staged-plan/source-of-truth-map.md.
+survey recorded in staged-plan/source-of-truth-map.md, re-surveyed
+2026-11-22 (staged-plan/tmp/resurvey_sample.py) after the Phase 5
+native-verification writes of 2026-11-21 landed in the sample: created
+scene "After the Search" (b60c7940d2734, +7 words), plus a 10-word
+paragraph, a one-line prose replacement and an added ``@char: Bob`` — all
+in "Where is John?" (b4fef342a2591). novelWriter re-saved the project
+afterwards, refreshing the recorded counters (5561 -> 5581 novel words).
+These pins follow that state; the Phase 6 committed fixtures will
+decouple the suite from this mutable real project.
 """
 
 from __future__ import annotations
@@ -38,10 +46,10 @@ def test_project_loads(project: Project) -> None:
     assert parsed.meta.app_version == "26.2.3"
     assert parsed.meta.name == "Sample Project"
     assert parsed.meta.author == "Jane Smith"
-    assert len(parsed.items) == 38
-    assert parsed.novel_words == 5561
+    assert len(parsed.items) == 39
+    assert parsed.novel_words == 5581
     assert parsed.notes_words == 601
-    assert parsed.novel_chars == 29419
+    assert parsed.novel_chars == 29545
     assert parsed.notes_chars == 3295
     assert parsed.project_target == 15000
     assert parsed.project_target_mode == "words"
@@ -80,8 +88,8 @@ def test_tools_on_sample(project: Project) -> None:
 
     info = read_tools.get_project_info(config)
     assert info["project"]["title"] == "Sample Project"
-    assert info["project"]["items"]["total"] == 38
-    assert info["project"]["word_counts"]["novel_words"] == 5561
+    assert info["project"]["items"]["total"] == 39
+    assert info["project"]["word_counts"]["novel_words"] == 5581
 
     tree = read_tools.list_tree(config, item_class="WORLD")
     labels = {entry["label"] for entry in tree["tree"]}
@@ -209,16 +217,17 @@ def test_continuity_report_on_sample(project: Project) -> None:
     assert {tag["tag"] for tag in report["unused_tags"]} == {"formatting", "scene"}
     assert report["duplicate_count"] == 0
 
-    assert [(entry["title"], entry["word_count"]) for entry in report["scenes_without_pov"]] == [
+    assert [(entry["title"], entry["word_count"]) for entry in report["headings_without_pov"]] == [
         ("My Novel", 57),
         ("Part One", 16),
         ("Basic Formatting", 76),
         ("Some Section Here", 77),
         ("Text Alignment and Indentation", 109),
         ("Interlude", 103),
+        ("After the Search", 7),  # created by the Phase 5 live verification
         ("Alice\u2019s Adventures in Wonderland", 95),
     ]
-    assert report["missing_synopses_count"] == 15  # only So it Begins has a synopsis
+    assert report["missing_synopses_count"] == 16  # So it Begins is the only section with one
 
 
 def test_character_timeline_on_sample(project: Project) -> None:
@@ -242,41 +251,43 @@ def test_pov_distribution_on_sample(project: Project) -> None:
 
     assert [pov["tag"] for pov in dist["povs"]] == ["jane", "john", "alice"]  # story order
     jane, john, alice = dist["povs"]
-    assert (jane["entries"], jane["word_count"]) == (4, 403)
+    assert (jane["entries"], jane["word_count"]) == (4, 413)  # +10 from the live append
     assert jane["chapters"] == ["Basic Formatting", "So it Begins"]
     assert (john["entries"], john["word_count"]) == (2, 113)
     assert (alice["entries"], alice["word_count"]) == (3, 4246)
     assert alice["chapters"] == ["Down the Rabbit-Hole", "The Pool of Tears"]
-    assert len(dist["scenes_without_pov"]) == 7
+    assert len(dist["headings_without_pov"]) == 8
 
 
 def test_word_count_report_on_sample(project: Project) -> None:
     report = analysis.word_count_report(project)
 
-    assert report["computed"]["novel_words"] == 5480
+    assert report["computed"]["novel_words"] == 5497
     assert report["computed"]["notes_words"] == 562
-    assert report["recorded"]["novel_words"] == 5561
+    assert report["recorded"]["novel_words"] == 5581
     assert report["recorded"]["notes_words"] == 601
 
-    assert report["target"]["novel_words_toward_target"] == 1139  # minus skipped Alice root
+    assert report["target"]["novel_words_toward_target"] == 1156  # minus skipped Alice root
     assert report["target"]["project_target"] == 15000
-    assert report["target"]["percent"] == 7.6
+    assert report["target"]["percent"] == 7.7
     assert report["skip_roots"] == [
         {"handle": "d2d81f4831814", "label": "Alice in Wonderland (Sample)"}
     ]
 
     roots = {root["label"]: root for root in report["by_root"]}
-    assert roots["Novel"]["novel_words"] == 1139
+    assert roots["Novel"]["novel_words"] == 1156
     assert roots["Alice in Wonderland (Sample)"]["skipped"] is True
 
     outline = {row["title"]: row for row in report["outline"]}
     assert outline["So it Begins"]["own_words"] == 15
-    assert outline["So it Begins"]["total_words"] == 73  # + Where is John? + We Found John!
+    assert (
+        outline["So it Begins"]["total_words"] == 90
+    )  # + Where is John? + We Found John! + After the Search
     assert outline["Basic Formatting"]["total_words"] == 705
-    assert outline["Part One"]["total_words"] == 897
+    assert outline["Part One"]["total_words"] == 914
     assert outline["Down the Rabbit-Hole"]["total_words"] == 2141
     assert outline["The Pool of Tears"]["total_words"] == 2105
-    assert report["outline_word_sum"] == 5295
+    assert report["outline_word_sum"] == 5312
     assert report["unsectioned_novel_words"] == 185  # Introduction + pre-heading text
 
 
@@ -294,8 +305,8 @@ def test_phase3_tools_on_sample(project: Project) -> None:
     assert audit["unused_count"] == 2 and audit["truncated"] is False
 
     counts = analysis_tools.word_count_report(config)
-    assert counts["computed"]["novel_words"] == 5480
-    assert counts["target"]["percent"] == 7.6
+    assert counts["computed"]["novel_words"] == 5497
+    assert counts["target"]["percent"] == 7.7
 
 
 def test_phase3_prompts_on_sample(project: Project) -> None:
@@ -320,7 +331,7 @@ def test_phase3_prompts_on_sample(project: Project) -> None:
     assert "My Novel" in text and "Adventures" in text
 
     text = prompts.review_pacing(config)
-    assert "povs" in text and "scenes_without_pov" in text
+    assert "povs" in text and "headings_without_pov" in text
 
     # The sample defines no PLOT tags at all.
     text = prompts.find_plot_threads(config, "Nothing")
@@ -337,6 +348,7 @@ def _line_change(old: bytes, new: bytes) -> tuple[list[str], list[str]]:
     removed = [line[2:] for line in diff if line.startswith("- ")]
     added = [line[2:] for line in diff if line.startswith("+ ")]
     return removed, added
+
 
 def test_phase4_write_round_trip_on_copy(tmp_path: Path) -> None:
     """Run both Phase 4 write tools on a copy of the real sample project.
@@ -367,12 +379,13 @@ def test_phase4_write_round_trip_on_copy(tmp_path: Path) -> None:
     assert removed[0].startswith("%Synopsis:") and "MCP server." in added[0]
     assert Path(result["backup"]).read_bytes() == old
 
-    # 2. The scene has no @char line yet -> add creates it after @pov/@location.
-    target = copy / "content" / "b4fef342a2591.md"  # "Where is John?"
+    # 2. The scene has no @char line yet -> add creates it after @pov.
+    # ("Where is John?" was the original target but carries "@char: Bob"
+    # since the Phase 5 live verification, so the target moved to its
+    # sibling scene "We Found John!".)
+    target = copy / "content" / "ae7339df26ded.md"  # "We Found John!"
     old = target.read_bytes()
-    result = write_tools.update_metadata(
-        config, "b4fef342a2591", "char", ["Bob"], mode="add"
-    )
+    result = write_tools.update_metadata(config, "ae7339df26ded", "char", ["Bob"], mode="add")
     assert "error" not in result
     removed, added = _line_change(old, target.read_bytes())
     assert removed == [] and added == ["@char: Bob\n"]
@@ -382,4 +395,4 @@ def test_phase4_write_round_trip_on_copy(tmp_path: Path) -> None:
     outline = {entry.title: entry for entry in build_outline(project)}
     assert outline["So it Begins"].synopsis == "Set by the MCP server."
     scenes = find_scenes(project, {"char": "Bob"})
-    assert any(entry.title == "Where is John?" for entry in scenes)
+    assert any(entry.title == "We Found John!" for entry in scenes)

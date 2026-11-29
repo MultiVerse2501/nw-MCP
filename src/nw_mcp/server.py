@@ -90,9 +90,11 @@ def create_server(config: Config) -> FastMCP:
         name="read_document",
         description=(
             "Read the full text of one document, identified by its 13-char "
-            "hex handle or exact label. Output is paginated: use "
-            "next_offset from the result to continue reading. Prefer "
-            "get_outline and read_section when full text is not needed."
+            "hex handle or exact label. The text is raw: it includes the "
+            "document's heading, @keyword and %comment lines. Output is "
+            "paginated: use next_offset from the result to continue "
+            "reading. Prefer get_outline and read_section when full text "
+            "is not needed."
         ),
         annotations={"readOnlyHint": True},
     )
@@ -123,8 +125,10 @@ def create_server(config: Config) -> FastMCP:
             "Full-text search across the project's documents (Trash "
             "excluded, Archive included only if enabled). Case-insensitive "
             "substring match by default; set regex=true for regular "
-            "expressions. Returns short snippets with the document, "
-            "heading and line number for each match."
+            "expressions. Every document line is searched: prose, "
+            "headings, @keyword and %comment metadata lines alike. Returns "
+            "short snippets with the document, heading and line number "
+            "for each match."
         ),
         annotations={"readOnlyHint": True},
     )
@@ -153,7 +157,9 @@ def create_server(config: Config) -> FastMCP:
             "reference keywords (@pov, @char, @location, ...). Tags are "
             "case-insensitive. Mentions (@mention) are excluded unless "
             "include_mentions=true. If the tag name is defined more than "
-            "once, returns ambiguous=true with all candidates."
+            "once, returns ambiguous=true with all candidates. For "
+            "per-scene roles, locations and synopses use "
+            "character_timeline; for multi-tag AND queries use find_scenes."
         ),
         annotations={"readOnlyHint": True},
     )
@@ -168,7 +174,10 @@ def create_server(config: Config) -> FastMCP:
             "entity, custom, mention, story); all given filters must match "
             "on the same heading (AND). Matching is case-insensitive and "
             "per heading: a scene inherits nothing from its chapter. "
-            "Answers questions like 'every scene with X as POV at Y'."
+            "Example: pov='Jane', location='Earth' for 'every scene with "
+            "Jane as POV at Earth'. For one tag's defining note and every "
+            "reference to it, use get_tag; for per-scene role/location "
+            "detail on one tag, use character_timeline."
         ),
         annotations={"readOnlyHint": True},
     )
@@ -225,7 +234,8 @@ def create_server(config: Config) -> FastMCP:
             "@plot values, synopsis and word count per appearance, plus "
             "a role/location summary. Works for any defined tag; the "
             "most useful for characters. Mentions are included by "
-            "default; set include_mentions=false for presence only."
+            "default; set include_mentions=false for presence only. For "
+            "a tag's defining note and reference sites only, use get_tag."
         ),
         annotations={"readOnlyHint": True},
     )
@@ -281,7 +291,10 @@ def create_server(config: Config) -> FastMCP:
         description=(
             "Build a chapter-summary request: the chapter's and scenes' "
             "synopses plus their texts, ready for the model to "
-            "summarize."
+            "summarize. Any outline level matches: an exact heading "
+            "title wins over an exact document label, which wins over a "
+            "substring match; a document label matches once per "
+            "document."
         ),
     )
     def prompt_summarize_chapter(chapter: str) -> str:

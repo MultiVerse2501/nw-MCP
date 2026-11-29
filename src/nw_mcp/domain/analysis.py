@@ -119,8 +119,8 @@ def continuity_report(project: Project, *, include_archive: bool = False) -> dic
         "unused_count": len(unused_tags),
         "duplicate_tags": duplicate_tags,
         "duplicate_count": len(duplicate_tags),
-        "scenes_without_pov": without_pov,
-        "scenes_without_pov_count": len(without_pov),
+        "headings_without_pov": without_pov,
+        "headings_without_pov_count": len(without_pov),
         "missing_synopses": missing_synopsis,
         "missing_synopses_count": len(missing_synopsis),
         "outline_entries": len(outline),
@@ -306,7 +306,7 @@ def pov_distribution(project: Project, *, include_archive: bool = False) -> dict
     ]
     return {
         "povs": povs,
-        "scenes_without_pov": without_pov,
+        "headings_without_pov": without_pov,
         "summary": {
             "pov_characters": len(povs),
             "entries_with_pov": with_pov,
@@ -412,12 +412,12 @@ def word_count_report(project: Project, *, include_archive: bool = False) -> dic
         for item, words, _chars, is_novel in files
         if is_novel and item.root not in skipped_roots
     )
-    target = parsed.project_target
+    target = parsed.project_target  # 0 or None = unset (novelWriter stores 0)
     progress: dict[str, Any] = {
         "novel_words_toward_target": toward,
         "project_target": target,
         "mode": parsed.project_target_mode,
-        "remaining": target - toward if target is not None else None,
+        "remaining": target - toward if target else None,
         "percent": round(toward / target * 100, 1) if target else None,
         "daily_target": parsed.daily_target,
     }

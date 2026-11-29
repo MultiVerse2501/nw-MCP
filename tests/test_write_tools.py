@@ -232,8 +232,9 @@ def test_update_metadata_replace(write_config, write_project_path) -> None:
 def test_update_metadata_add_appends_and_creates(write_config, write_project_path) -> None:
     result = write_tools.update_metadata(write_config, CHAPTER, "char", ["Bob"], mode="add")
     assert "error" not in result
-    assert "@char: John, Bob\n" in (
-        write_project_path / "content" / f"{CHAPTER}.md").read_text(encoding="utf-8")
+    assert "@char: John, Bob\n" in (write_project_path / "content" / f"{CHAPTER}.md").read_text(
+        encoding="utf-8"
+    )
 
     # No existing line -> created after the heading's keyword block.
     result = write_tools.update_metadata(
@@ -249,9 +250,11 @@ def test_update_metadata_replace_collapses_duplicates(write_config, write_projec
         write_config, TWO_SCENES, "char", ["Jane"], heading="Scene B"
     )
     assert "error" not in result
-    scene_b = (write_project_path / "content" / f"{TWO_SCENES}.md").read_text(
-        encoding="utf-8"
-    ).split("## Scene B")[1]
+    scene_b = (
+        (write_project_path / "content" / f"{TWO_SCENES}.md")
+        .read_text(encoding="utf-8")
+        .split("## Scene B")[1]
+    )
     assert scene_b.count("@char:") == 1 and "@char: Jane\n" in scene_b
 
 
@@ -474,12 +477,12 @@ def test_append_no_temp_files_left(write_config, write_project_path) -> None:
 
 
 def test_append_visible_to_read_layers(write_config, write_project_path) -> None:
-    write_tools.append_to_document(write_config, TWO_SCENES, "A appended final line.", heading="Scene A")
+    write_tools.append_to_document(
+        write_config, TWO_SCENES, "A appended final line.", heading="Scene A"
+    )
     from nw_mcp.storage.documents import parse_document, section_text
 
-    doc = parse_document(
-        write_project_path / "content" / f"{TWO_SCENES}.md", TWO_SCENES
-    )
+    doc = parse_document(write_project_path / "content" / f"{TWO_SCENES}.md", TWO_SCENES)
     assert "A appended final line." in section_text(doc, 0)
     assert "Scene B body." in section_text(doc, 1)
 
@@ -603,7 +606,7 @@ def test_replace_rollback_on_verification_failure(
 # --- Phase 5: create_document ---------------------------------------------------------
 
 TRASH_XML = WRITE_XML.replace(
-    '</content>',
+    "</content>",
     '    <item handle="9999999999999" parent="None" root="9999999999999" order="3" '
     'type="ROOT" class="TRASH">\n      <meta expanded="yes" />\n      '
     '<name status="sf12341" import="ia857f0">Trash</name>\n    </item>\n  </content>',
@@ -743,4 +746,3 @@ def test_create_round_trip_through_read_layers(write_config, write_project_path)
     project = Project(write_project_path)
     titles = [entry.title for entry in build_outline(project)]
     assert "Scene Ten" in titles
-
