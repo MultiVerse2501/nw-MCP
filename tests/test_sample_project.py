@@ -1,21 +1,17 @@
-"""Integration tests against the real example project on this machine.
+"""Integration tests against a real novelWriter-written project (format 1.6).
 
-Skipped when ``C:\\Users\\takan\\nw\\Sample Project`` (format 1.6, written
-by novelWriter 26.2.3) is not present. Expected values come from the
-survey recorded in staged-plan/source-of-truth-map.md, re-surveyed
-2026-11-22 (staged-plan/tmp/resurvey_sample.py) after the Phase 5
-native-verification writes of 2026-11-21 landed in the sample: created
-scene "After the Search" (b60c7940d2734, +7 words), plus a 10-word
-paragraph, a one-line prose replacement and an added ``@char: Bob`` — all
-in "Where is John?" (b4fef342a2591). novelWriter re-saved the project
-afterwards, refreshing the recorded counters (5561 -> 5581 novel words).
-These pins follow that state; the Phase 6 committed fixtures will
-decouple the suite from this mutable real project.
+Skipped when the target project is not present. The target defaults to a
+project named ``Sample Project`` in novelWriter's default project folder
+(``~/nw/``); point ``NW_MCP_TEST_PROJECT`` at any format-1.6 project to run
+these against it instead. Expected values are pinned to that project's
+surveyed state; committed hand-made fixtures will eventually replace this
+coupling.
 """
 
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -27,7 +23,9 @@ from nw_mcp.domain.tags import build_tag_index, find_scenes, get_tag
 from nw_mcp.mcp_layer import analysis_tools, prompts, read_tools, resources
 from nw_mcp.storage.project import Project
 
-SAMPLE_PROJECT_PATH = Path(r"C:\Users\takan\nw\Sample Project")
+SAMPLE_PROJECT_PATH = Path(
+    os.environ.get("NW_MCP_TEST_PROJECT", str(Path.home() / "nw" / "Sample Project"))
+)
 
 pytestmark = pytest.mark.skipif(
     not SAMPLE_PROJECT_PATH.exists(), reason="sample project not present on this machine"
@@ -351,7 +349,7 @@ def _line_change(old: bytes, new: bytes) -> tuple[list[str], list[str]]:
 
 
 def test_phase4_write_round_trip_on_copy(tmp_path: Path) -> None:
-    """Run both Phase 4 write tools on a copy of the real sample project.
+    """Run both metadata write tools on a copy of the sample project.
 
     Proxy for the plan's Phase 4 round-trip acceptance: the byte diff must
     be exactly the intended line, and the read layers must see the change.

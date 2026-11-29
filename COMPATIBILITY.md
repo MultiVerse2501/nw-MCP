@@ -6,7 +6,7 @@ Which novelWriter releases and project file formats this server has been checked
 
 | novelWriter | Project file format | nw-MCP status |
 |---|---|---|
-| 26.2.3 (PyPI) | 1.6 | development target — parser in progress (Phase 1) |
+| 26.2.3 (PyPI) | 1.6 | tested — supported |
 | any older release | 1.5 and earlier | untested — the version gate refuses them |
 
 ## How to check your format version

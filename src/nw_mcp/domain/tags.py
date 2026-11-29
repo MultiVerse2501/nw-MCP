@@ -6,7 +6,7 @@ novel documents *and* notes, since definitions live in notes and (since
 novelWriter 2.6) on novel documents too.
 
 Semantics follow the published docs and black-box observation of
-novelWriter's own index cache (see staged-plan/source-of-truth-map.md):
+novelWriter's own index cache:
 
 - Tags are case-insensitive (novelWriter >= 2.2); the canonical key is the
   lowercased tag name, the authored spelling and ``|`` display name are

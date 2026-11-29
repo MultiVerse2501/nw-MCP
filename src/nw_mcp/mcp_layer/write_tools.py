@@ -70,8 +70,8 @@ from nw_mcp.storage.lockfile import is_project_locked
 from nw_mcp.storage.nwx import ItemMeta, ProjectItem, parse_project_file
 from nw_mcp.storage.project import Project
 
-# Reference keywords write tools may touch (source-of-truth-map.md,
-# tags_and_references.rst). ``@tag`` is deliberately absent from this list.
+# Reference keywords write tools may touch (novelWriter docs, "Tags and
+# References"). ``@tag`` is deliberately absent from this list.
 WRITE_KEYWORDS: tuple[str, ...] = (
     "pov",
     "focus",

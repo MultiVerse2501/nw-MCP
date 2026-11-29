@@ -6,8 +6,7 @@ character's appearances in story order, POV distribution, and word counts
 compared with targets. These functions have no MCP dependencies; the MCP
 layer wraps them.
 
-Conventions (settled by the Phase 3 probe against the Sample Project,
-staged-plan/tools/phase3_probe.py):
+Conventions (settled by probing a real novelWriter-written project):
 
 - **Word counts are prose-only**: whitespace-split words of body lines,
   excluding heading lines and ``@``/``%`` metadata lines -- the same

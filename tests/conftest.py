@@ -11,8 +11,6 @@ from nw_mcp.config import Config
 from nw_mcp.constants import CONTENT_DIR_NAME, LOCK_FILE_NAME, PROJECT_FILE_NAME
 from nw_mcp.storage.project import Project
 
-SAMPLE_PROJECT_PATH = Path(r"C:\Users\takan\nw\Sample Project")
-
 # A format-1.6 project exercising: labels, targets, root/class normalization
 # (item c... has neither root nor class), active flags, Trash root.
 MINIMAL_XML = """\

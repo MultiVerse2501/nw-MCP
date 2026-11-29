@@ -1,7 +1,7 @@
 """Clean-room parser for novelWriter documents, ``content/*.md`` (Phase 1).
 
 Built from the published documentation and black-box observation of real
-project files only (see staged-plan/source-of-truth-map.md); no novelWriter
+project files only; no novelWriter
 source code is read, imported, or copied. Historical releases stored
 documents as ``content/*.nwd``; current releases (format 1.6, app 26.2.3)
 use ``.md`` — both extensions are accepted when resolving a handle.

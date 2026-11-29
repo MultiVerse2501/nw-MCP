@@ -23,6 +23,8 @@ Suggested starting set (Phase 0):
 - [ ] project with Trash and Archive items
 - [ ] empty project
 
-Until these exist, integration tests can target a local example project
-(if present): `C:\Users\takan\nw\Sample Project` — format 1.6 as written
-by novelWriter 26.2.3 (skip when the folder is absent).
+Until these exist, integration tests target a real novelWriter-written
+project on the local machine — by default a format-1.6 project named
+`Sample Project` in novelWriter's default project folder (`~/nw/`),
+overridable with the `NW_MCP_TEST_PROJECT` environment variable (skipped
+when the folder is absent).

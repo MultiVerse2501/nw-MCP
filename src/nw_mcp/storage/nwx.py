@@ -1,13 +1,12 @@
 """Clean-room parser for ``nwProject.nwx`` (Phase 1).
 
-Built from the published File Format Spec (staged-plan/reference/) and
-black-box observation of real project files only; no novelWriter source
-code is read, imported, or copied (project plan, section 3). The spec
-PDF covers format 1.5; the 1.6 deltas (indexRevision, projectTarget/
-dailyTarget/targetSkipRoots settings) are recorded in
-staged-plan/source-of-truth-map.md and parsed below.
+Built from the published File Format Spec and black-box observation of
+real project files only; no novelWriter source code is read, imported,
+or copied (project plan, section 3). The spec PDF covers format 1.5; the
+1.6 deltas (indexRevision, projectTarget/dailyTarget/targetSkipRoots
+settings) are parsed below.
 
-Parsing rules (phase-0-research.md):
+Parsing rules:
 
 - The ``fileVersion`` attribute gates everything else; unknown versions
   are refused (:class:`~nw_mcp.errors.UnsupportedVersionError`).

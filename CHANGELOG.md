@@ -55,8 +55,7 @@ First public release.
 
 ### Changed
 
-- Axiomatic-design audit fixes (audit report:
-  `staged-plan/axiomatic-design-audit.md`): the continuity and POV
+- Axiomatic-design audit fixes (internal design audit): the continuity and POV
   payloads now say `headings_without_pov` (the list always covered
   partitions and chapters, not just scenes); `word_count_report` reports
   `remaining: null` when no word-count target is set (novelWriter stores
