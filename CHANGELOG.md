@@ -4,7 +4,9 @@ All notable changes to this project are documented in this file. The format
 is based on [Keep a Changelog](https://keepachangelog.com), and the project
 aims to follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.0.0] - 2026-11-29
+
+First public release.
 
 ### Added
 
@@ -50,6 +52,28 @@ aims to follow [Semantic Versioning](https://semver.org).
   SECURITY, COMPATIBILITY, CONTRIBUTING, and the project plan.
 - Tests and GitHub Actions CI (ruff lint + format check, pytest matrix on
   Windows / macOS / Linux across Python 3.11-3.13).
+
+### Changed
+
+- Axiomatic-design audit fixes (audit report:
+  `staged-plan/axiomatic-design-audit.md`): the continuity and POV
+  payloads now say `headings_without_pov` (the list always covered
+  partitions and chapters, not just scenes); `word_count_report` reports
+  `remaining: null` when no word-count target is set (novelWriter stores
+  `projectTarget` 0) instead of a negative remainder; tool descriptions
+  cross-reference the tag tools (`get_tag` / `character_timeline` /
+  `find_scenes`), state that `search_text` matches metadata lines and
+  `read_document` returns raw text, and document `summarize_chapter`'s
+  match precedence; shared MCP-layer output helpers moved to
+  `nw_mcp.mcp_layer._output` (no more cross-module private imports).
+- README: user-facing install and configuration sections (stdio model,
+  source install via `uv tool install` or pip, the launch-time
+  one-project-per-server path model, a client-config example, the 13/18
+  tool split), an "Intended use" section, and a soft disclaimer asking
+  users to respect novelWriter's
+  [AI Policy](https://github.com/saga-soft/novelWriter/blob/main/AI_POLICY.md)
+  — use nw-MCP for analysis and workflow integration, not content
+  generation. Status line updated to phases 1–5 implemented.
 
 ### Removed
 

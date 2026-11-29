@@ -22,7 +22,7 @@ keywords = [
     "claude",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
@@ -46,7 +46,10 @@ dependencies = [
     "defusedxml>=0.7",
 ]
 
-# GitHub repository URLs are added when the repo is pushed.
+[project.urls]
+Repository = "https://github.com/MultiVerse2501/nw-MCP"
+Issues = "https://github.com/MultiVerse2501/nw-MCP/issues"
+Changelog = "https://github.com/MultiVerse2501/nw-MCP/blob/main/CHANGELOG.md"
 
 [project.scripts]
 novelwriter-mcp = "nw_mcp.server:main"

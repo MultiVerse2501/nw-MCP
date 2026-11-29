@@ -1,13 +1,19 @@
 # nw-MCP — Unofficial MCP server for novelWriter
 
-**Status:** phases 1–4 implemented (read core, story bible, analysis, opt-in safe edits);
-structural writes (v0.5) and the release packaging (v1.0) are not implemented yet.
+**Status:** phases 1–5 implemented — read core, story bible, analysis, opt-in safe edits and
+structural writes; the release packaging (v1.0: PyPI, registry listing) is still pending.
 See the [roadmap](#roadmap) for what lands in which phase.
 
 > [!IMPORTANT]
 > This is an unofficial, independent tool. It is not affiliated with, endorsed by, or supported by
-> the novelWriter project. novelWriter's maintainers do not support generative AI in creative
-> writing. Please do not report issues with this tool to the novelWriter project.
+> the novelWriter project — please do not report issues with it to the novelWriter project.
+>
+> novelWriter's maintainers keep generative AI out of the app itself: their
+> [AI Policy](https://github.com/saga-soft/novelWriter/blob/main/AI_POLICY.md) states plainly that
+> they will not add features that generate text for you, while acknowledging that language models
+> have a legitimate, pre-generative use in *text analysis*. nw-MCP is built for that analysis side,
+> and we ask you to use it that way — as an AI-assisted helper for understanding, checking and
+> integrating your novelWriter project, not as a content generator. The words should stay yours.
 
 ## What it is
 
@@ -17,8 +23,18 @@ It works directly on novelWriter's documented file format — `nwProject.nwx` pl
 `content/*.md` document files — and never modifies or bundles novelWriter.
 
 It is an **analysis and continuity assistant**, not an AI co-writer. Reading and analysis are the
-core; writing tools are off by default and only work when you explicitly set
-`NW_MCP_ALLOW_WRITE=1`.
+core; writing tools are off by default and only work when you explicitly set `NW_MCP_ALLOW_WRITE=1`
+(see [Configuration](#configuration)).
+
+### Intended use
+
+Treat nw-MCP as an **AI-assisted integration layer** for novelWriter, not an AI co-writer. The aim
+is to smooth novelWriter into the rest of your workflow: ask an AI client about your story bible,
+continuity and structure instead of paging through files yourself; wire project state into
+dashboards, checklists or other writing tools; automate the mechanical edits — synopses, metadata,
+placing text you have written. The creative work stays with you, which is also the stance of
+novelWriter's own [AI Policy](https://github.com/saga-soft/novelWriter/blob/main/AI_POLICY.md).
+If you are looking for a tool that generates prose for you, this is deliberately not it.
 
 ### Capabilities
 
@@ -27,7 +43,7 @@ core; writing tools are off by default and only work when you explicitly set
   AI's context stays small. Full text is loaded only on demand, paginated.
 - **Story bible** — all `@char`, `@location`, `@plot`, `@object`, `@entity` and other tags, where
   each is defined, and where it is referenced.
-- **Continuity analysis** — undefined and unused tags, scenes without POV, missing synopses,
+- **Continuity analysis** — undefined and unused tags, headings without POV, missing synopses,
   character timelines, POV distribution, word-count targets.
 - **Opt-in safe edits (v0.4)** — with `NW_MCP_ALLOW_WRITE=1`: `update_synopsis` and
   `update_metadata` edit only `%Synopsis:` / `@keyword:` lines of one heading section. Every write
@@ -45,11 +61,15 @@ core; writing tools are off by default and only work when you explicitly set
 ### What it will not do
 
 - Modify, fork or patch novelWriter itself.
-- Generate prose by default, or present itself as an "AI writing" product.
+- Generate prose for you — by design (see [Intended use](#intended-use)).
 - Sync with a running novelWriter instance — there is no API for this.
 - Touch the `meta/` folder (novelWriter's own index cache).
 
 ## Install
+
+nw-MCP is a local stdio MCP server: your MCP client launches it as a subprocess and communicates
+with it over stdin/stdout. You never start it by hand — you point a client config at it (see
+[Configuration](#configuration)).
 
 ### From PyPI (planned for v1.0)
 
@@ -57,34 +77,75 @@ core; writing tools are off by default and only work when you explicitly set
 uvx mcp-server-for-novelwriter
 ```
 
-### From source
+### From source (current)
+
+Requires Python 3.11+. The easiest way is [uv](https://docs.astral.sh/uv/):
 
 ```console
 git clone <repo-url> nw-MCP
 cd nw-MCP
-uv sync
+uv tool install .
 ```
 
-The server entry point is `novelwriter-mcp` (or `python -m nw_mcp`). Requires Python 3.11+.
+Or plain pip in a virtual environment:
+
+```console
+git clone <repo-url> nw-MCP
+cd nw-MCP
+python -m venv .venv
+.venv\Scripts\python -m pip install .    # Windows
+# .venv/bin/python -m pip install .      # macOS / Linux
+```
+
+Either way you end up with a `novelwriter-mcp` command (also runnable as `python -m nw_mcp` from
+that environment). Give your client the absolute path to that command.
 
 ## Configuration
 
+The server is configured at launch through environment variables (or a `--project PATH` flag that
+overrides `NW_PROJECT_PATH`):
+
 | Variable | Default | Purpose |
 |---|---|---|
-| `NW_PROJECT_PATH` | *(required)* | Path to the novelWriter project folder |
-| `NW_MCP_ALLOW_WRITE` | `0` | Turns on write tools (Phase 4+) |
+| `NW_PROJECT_PATH` | *(required)* | Path to the novelWriter project folder — the folder containing `nwProject.nwx` |
+| `NW_MCP_ALLOW_WRITE` | `0` | Registers the 5 write tools (`update_synopsis`, `update_metadata`, `append_to_document`, `replace_document_text`, `create_document`) |
 | `NW_MCP_INCLUDE_ARCHIVE` | `0` | Includes Archive items in results |
 | `NW_MCP_MAX_CHARS` | `40000` | Maximum characters per tool response |
 
-`--project PATH` overrides `NW_PROJECT_PATH` on the command line.
+One server instance serves one project: the path is fixed at launch on purpose, so the AI cannot
+aim the server at arbitrary folders. To work on a different project, point the same entry at
+another folder, or register several server entries — one per project.
 
-Sample client configs live in [`examples/`](examples/):
+Most MCP clients take the same core shape — a command, optional args, and env. Claude Desktop
+style:
+
+```json
+{
+  "mcpServers": {
+    "novelwriter": {
+      "command": "C:/dev/nw-MCP/.venv/Scripts/novelwriter-mcp.exe",
+      "args": [],
+      "env": {
+        "NW_PROJECT_PATH": "C:/Users/you/Documents/My Novel.nw",
+        "NW_MCP_ALLOW_WRITE": "1"
+      }
+    }
+  }
+}
+```
+
+Ready-made configs live in [`examples/`](examples/):
 
 - [`examples/claude-desktop-config.json`](examples/claude-desktop-config.json) — Claude Desktop,
   running from PyPI via `uvx` (after v1.0).
 - [`examples/claude-desktop-config-from-source.json`](examples/claude-desktop-config-from-source.json) —
   Claude Desktop, running from a source checkout.
-- [`examples/vscode-mcp.json`](examples/vscode-mcp.json) — VS Code.
+- [`examples/vscode-mcp.json`](examples/vscode-mcp.json) — VS Code. Other clients (Cursor, Zed, …)
+  use the same command/args/env idea under their own schema.
+
+Leave `NW_MCP_ALLOW_WRITE` out (or at `0`) for a read-only server with 13 tools; set it to `1` for
+all 18. Write tools are marked destructive, so MCP clients prompt before each call, and writes only
+succeed when novelWriter itself has the project closed (see [Safety](#safety)).
 
 ## Trying it out
 
