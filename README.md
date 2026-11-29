@@ -71,7 +71,7 @@ nw-MCP is a local stdio MCP server: your MCP client launches it as a subprocess 
 with it over stdin/stdout. You never start it by hand — you point a client config at it (see
 [Configuration](#configuration)).
 
-### From PyPI (planned for v1.0)
+### From PyPI (pending)
 
 ```console
 uvx mcp-server-for-novelwriter
@@ -137,7 +137,7 @@ style:
 Ready-made configs live in [`examples/`](examples/):
 
 - [`examples/claude-desktop-config.json`](examples/claude-desktop-config.json) — Claude Desktop,
-  running from PyPI via `uvx` (after v1.0).
+  running from PyPI via `uvx` (once published).
 - [`examples/claude-desktop-config-from-source.json`](examples/claude-desktop-config-from-source.json) —
   Claude Desktop, running from a source checkout.
 - [`examples/vscode-mcp.json`](examples/vscode-mcp.json) — VS Code. Other clients (Cursor, Zed, …)
@@ -194,7 +194,7 @@ novelWriter / file-format versions.
 | 5. Structural writes | v0.5 | `append`, `replace`, `create_document` |
 | 6. Release | v1.0 | PyPI package, docs, MCP Registry listing |
 
-The detailed plan is in [high-level-plan.md](high-level-plan.md).
+The [changelog](CHANGELOG.md) documents what shipped in each release.
 
 ## Development
 

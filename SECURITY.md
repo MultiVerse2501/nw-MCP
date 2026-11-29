@@ -21,7 +21,7 @@ novelWriter project — see the disclaimer in the README.
 - XML parsing is hardened (defusedxml or equivalent restrictions) against malformed or malicious
   project files.
 
-## Write mode (planned, Phase 4+)
+## Write mode (opt-in)
 
 Writing is off by default and only enabled with `NW_MCP_ALLOW_WRITE=1`. When enabled:
 

@@ -3,9 +3,8 @@
 Each prompt gathers the data for one analysis task (via the Phase 3
 domain reports) and wraps it in instructions, so a client only supplies
 a tag or chapter name and gets a ready-to-run request. All are
-analysis-focused; no "write the next scene" prompts ship by default
-(project plan, section 6.5): this server is an analysis assistant, not
-an AI co-writer.
+analysis-focused; no "write the next scene" prompts ship by default:
+this server is an analysis assistant, not an AI co-writer.
 
 Expected input problems (unknown tag, ambiguous chapter) are returned as
 prompt text with a next step rather than raised, so the calling model

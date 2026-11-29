@@ -1,8 +1,8 @@
 """Opt-in write tools (Phase 4): synopsis and metadata line edits.
 
 Registered only when the server starts with ``NW_MCP_ALLOW_WRITE=1``
-(:func:`register` is called from ``server.py``; plan section 7: write
-tools must not exist at all otherwise). Both tools follow the same
+(:func:`register` is called from ``server.py``; otherwise the write
+tools do not exist at all). Both tools follow the same
 safety contract on every call:
 
 1. Validate arguments (13-hex handle, keyword allow-list, text
@@ -27,7 +27,7 @@ allow-list (``@tag`` is refused: tag identity and uniqueness are
 novelWriter-managed). ``meta/`` is never written — the output says the
 novelWriter index needs a rebuild (F9).
 
-Risk classification (plan §6.3): both tools are "low" — line-scoped
+Risk classification: both tools are "low" — line-scoped
 edits to one existing document file, with no way to move or delete
 lines outside the target keyword/synopsis span. Phase 5 tools
 (append/replace/create) keep the same contract at higher risk.

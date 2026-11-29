@@ -17,7 +17,7 @@ venv/
 htmlcov/
 
 # --- Runtime artifacts ---
-# Timestamped backups created before any write-mode operation (plan §7).
+# Timestamped backups created before any write-mode operation.
 .mcp-backups/
 
 # --- Editors / OS ---
@@ -28,11 +28,12 @@ htmlcov/
 Thumbs.db
 
 # --- Local AI agent state ---
-# Local tool state only. Keep planning docs and project code tracked.
+# Local tool state only. Planning documents are not tracked at all.
 .claude/
 .zcode/
 
-# --- Staged plans (local working documents, not part of the repo) ---
-# Source-of-truth map and detailed per-phase plans live here; the committed
-# high-level plan stays at the repo root.
+# --- Plans and working documents (local only, never published) ---
+# The high-level plan, per-phase plans, source-of-truth map and audit
+# reports all live under staged-plan/ on the local machine only.
 staged-plan/
+high-level-plan.md

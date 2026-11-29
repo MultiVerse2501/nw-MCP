@@ -56,7 +56,7 @@ def test_all_tools_marked_read_only():
 
 
 def test_no_write_tools_without_opt_in():
-    # Plan section 7: write tools must not exist unless NW_MCP_ALLOW_WRITE=1.
+    # Write tools must not exist unless NW_MCP_ALLOW_WRITE=1.
     names = {tool.name for tool in _registered_tools(Config(allow_write=False))}
     write_prefixes = ("update_", "append_", "replace_", "create_")
     assert not any(name.startswith(write_prefixes) or "write" in name for name in names)

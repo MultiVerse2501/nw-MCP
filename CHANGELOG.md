@@ -49,7 +49,7 @@ First public release.
 - Project scaffold: package layout with storage / domain / MCP layers,
   environment-based configuration, project lock-file detection.
 - Documentation: README (with the mandatory independence disclaimer),
-  SECURITY, COMPATIBILITY, CONTRIBUTING, and the project plan.
+  SECURITY, COMPATIBILITY and CONTRIBUTING.
 - Tests and GitHub Actions CI (ruff lint + format check, pytest matrix on
   Windows / macOS / Linux across Python 3.11-3.13).
 

@@ -6,8 +6,8 @@ in project order, with synopses and metadata -- from the parsed project.
 Structure is inferred from headings (see usage docs): the outline walks
 NOVEL-class roots in physical tree order and emits one entry per heading
 section of every FILE item with layout DOCUMENT. Notes are excluded; Trash
-is always excluded; Archive is included only when asked (plan: Trash and
-Archive left out by default, ``NW_MCP_INCLUDE_ARCHIVE=1`` covers Archive).
+is always excluded; Archive is included only when asked
+(``NW_MCP_INCLUDE_ARCHIVE=1`` covers Archive).
 """
 
 from __future__ import annotations

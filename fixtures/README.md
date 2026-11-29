@@ -1,10 +1,9 @@
 # Test fixtures
 
-Fixture projects for the parser and tool tests, following the project plan
-(section 8): small sample projects created **by hand in novelWriter**, covering
-different format versions, nested folders, Trash and Archive, all tag types
-(`@char`, `@location`, `@plot`, `@object`, `@entity`, `@time`, ...) and edge
-cases.
+Fixture projects for the parser and tool tests: small sample projects created
+**by hand in novelWriter**, covering different format versions, nested folders,
+Trash and Archive, all tag types (`@char`, `@location`, `@plot`, `@object`,
+`@entity`, `@time`, ...) and edge cases.
 
 Rules:
 

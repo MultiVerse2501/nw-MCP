@@ -351,7 +351,7 @@ def _line_change(old: bytes, new: bytes) -> tuple[list[str], list[str]]:
 def test_phase4_write_round_trip_on_copy(tmp_path: Path) -> None:
     """Run both metadata write tools on a copy of the sample project.
 
-    Proxy for the plan's Phase 4 round-trip acceptance: the byte diff must
+    Proxy for the Phase 4 round-trip acceptance: the byte diff must
     be exactly the intended line, and the read layers must see the change.
     (Opening the copy in novelWriter itself stays a manual step.)
     """

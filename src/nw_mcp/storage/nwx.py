@@ -2,7 +2,7 @@
 
 Built from the published File Format Spec and black-box observation of
 real project files only; no novelWriter source code is read, imported,
-or copied (project plan, section 3). The spec PDF covers format 1.5; the
+or copied. The spec PDF covers format 1.5; the
 1.6 deltas (indexRevision, projectTarget/dailyTarget/targetSkipRoots
 settings) are parsed below.
 

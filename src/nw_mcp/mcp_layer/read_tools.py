@@ -1,6 +1,6 @@
 """Read-only MCP tools (Phase 1 core).
 
-Implements the five core tool families from the plan: info
+Implements the five core tool families: info
 (``get_project_info``), tree (``list_tree``), outline (``get_outline``),
 read (``read_document``, ``read_section``) and search (``search_text``).
 All are registered with ``readOnlyHint: True``.
